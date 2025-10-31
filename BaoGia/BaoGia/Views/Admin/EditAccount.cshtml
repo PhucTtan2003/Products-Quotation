@@ -1,0 +1,39 @@
+﻿@using BaoGia.Authorization.DTOs;
+@model UpdateAccountDto
+@{
+    ViewData["Title"] = "Sửa tài khoản";
+}
+<div class="container py-4" style="max-width:720px;">
+    <h2 class="mb-3">Sửa tài khoản</h2>
+
+    <form asp-action="EditAccount" asp-controller="Admin" method="post" novalidate>
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+
+        <div class="mb-3">
+            <label class="form-label">Đổi mật khẩu (tùy chọn)</label>
+            <input asp-for="NewPassword" type="password" class="form-control" placeholder="Để trống nếu không đổi" />
+            <span asp-validation-for="NewPassword" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="UserId" class="form-label">UserId (nếu có)</label>
+            <input asp-for="UserId" class="form-control" />
+            <span asp-validation-for="UserId" class="text-danger"></span>
+        </div>
+
+        <div class="form-check mb-3">
+            <input class="form-check-input" asp-for="IsActive" />
+            <label class="form-check-label" asp-for="IsActive">Đang hoạt động</label>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+            <a asp-controller="Admin" asp-action="Accounts" class="btn btn-secondary">Quay lại</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

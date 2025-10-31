@@ -1,0 +1,695 @@
+﻿@model BaoGia.Quote.Models.QuoteScheduler
+@{
+    ViewData["Title"] = "Chi tiết lịch hẹn";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var whenUtc = Model.ScheduledAtUtc == default ? Model.ScheduledDate : Model.ScheduledAtUtc;
+    var whenLocal = whenUtc.ToLocalTime();
+
+    bool isPast = whenLocal < DateTime.Now;
+    string status = Model.Executed ? "Đã chạy" : (isPast ? "Quá hạn" : "Đang chờ");
+    string pill = Model.Executed ? "pill-done" : (isPast ? "pill-late" : "pill-wait");
+
+    string kh = string.IsNullOrWhiteSpace(Model.CustomerName) ? Model.CustomerId : Model.CustomerName;
+    string template = string.IsNullOrWhiteSpace(Model.QuoteTemplate) ? "-" : Model.QuoteTemplate;
+    string code = string.IsNullOrWhiteSpace(Model.QuoteCode) ? null : Model.QuoteCode;
+
+    // phần trăm tiến trình (demo)
+    int progress = Model.Executed ? 100 : (isPast ? 75 : 40);
+
+    var hasPhone = !string.IsNullOrWhiteSpace(Model.CustomerPhone);
+    var hasMail = !string.IsNullOrWhiteSpace(Model.CustomerEmail);
+    var canCountdown = !Model.Executed && whenLocal > DateTime.Now;
+}
+
+<div class="container py-5 fire-theme">
+    <!-- ===== Aurora background ===== -->
+    <div class="aurora"></div>
+
+    <!-- ===== HERO SUMMARY (nổi bật nhất) ===== -->
+    <div class="hero-summary glassy sticky-top mb-4">
+        <div class="left">
+            <div class="title">
+                <span class="status-pill @pill me-2"><i class="bi bi-circle-fill tiny me-1"></i>@status</span>
+                <span class="strong">@Model.Title</span>
+            </div>
+            <div class="facts">
+                <span class="fact"><i class="bi bi-person-badge me-1"></i>@(string.IsNullOrWhiteSpace(kh) ? "—" : kh)</span>
+                <span class="fact"><i class="bi bi-calendar-event me-1"></i>@whenLocal:yyyy-MM-dd HH:mm (Local)</span>
+                <span class="fact"><i class="bi bi-globe2 me-1"></i>@whenUtc:yyyy-MM-dd HH:mm (@(whenUtc.Kind == DateTimeKind.Utc ? "UTC" : "Local"))</span>
+                @if (!string.IsNullOrWhiteSpace(template))
+                {
+                    <span class="fact"><i class="bi bi-layout-text-sidebar me-1"></i>@template</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(code))
+                {
+                    <span class="fact code"><i class="bi bi-hash me-1"></i>@code</span>
+                }
+                <span class="fact"><i class="bi bi-send-check me-1"></i>@(string.IsNullOrWhiteSpace(Model.ForUser) ? Model.ForRole : Model.ForUser)</span>
+            </div>
+        </div>
+
+        <div class="right">
+            @if (canCountdown)
+            {
+                <div class="countdown" data-deadline="@whenLocal.ToString("o")">
+                    <div class="big">--:--:--</div>
+                    <div class="lbl">Còn lại</div>
+                </div>
+            }
+            <div class="cta">
+                <a class="btn btn-neo ripple"
+                   href="/Quote/Create?code=@(code)&to=@(Uri.EscapeDataString(kh ?? ""))">
+                    <i class="bi bi-file-earmark-plus me-1"></i> Tạo báo giá
+                </a>
+                <a asp-action="Index" class="btn btn-ghost ripple"><i class="bi bi-arrow-left-circle me-1"></i> Quay lại</a>
+                <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger-ghost ripple">
+                    <i class="bi bi-trash me-1"></i> Xoá
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== HEADER (phụ, giữ vibe) ===== -->
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="hdr-orb shadow-pulse"><i class="bi bi-calendar2-event"></i></div>
+            <div>
+                <h2 class="fw-bold mb-0 title-flare">Chi tiết lịch hẹn</h2>
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-1 small text-muted">
+                    <span class="meta-chip"><i class="bi bi-clock me-1"></i>@whenLocal:yyyy-MM-dd HH:mm</span>
+                    <span class="meta-chip"><i class="bi bi-globe2 me-1"></i>@whenUtc:yyyy-MM-dd HH:mm (@(whenUtc.Kind == DateTimeKind.Utc ? "UTC" : "Local"))</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== CARD CHÍNH ===== -->
+    <div class="card neo-card neon-border p-4">
+        <!-- Timeline / progress -->
+        <div class="timeline-wrap mb-4">
+            <div class="timeline-bar">
+                <span class="timeline-fill" style="width:@progress%"></span>
+                <span class="tl-dot tl-start active"><i class="bi bi-lightning-charge"></i></span>
+                <span class="tl-dot tl-mid @(isPast || Model.Executed ? "active" : "")"><i class="bi bi-hourglass-split"></i></span>
+                <span class="tl-dot tl-end @(Model.Executed ? "active" : "")"><i class="bi bi-check2-circle"></i></span>
+            </div>
+            <div class="timeline-legend">
+                <span>Bắt đầu</span><span>Diễn ra</span><span>Hoàn tất</span>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- LEFT INFO -->
+            <div class="col-12 col-lg-7">
+                <div class="info-grid">
+
+                    @foreach (var row in new[]
+                    {
+                    new { Icon="bi-type", Label="Tiêu đề", Value=(object)Model.Title, Color="flame" },
+                    new { Icon="bi-person-lines-fill", Label="Khách hàng", Value=(object)kh, Color="blue" },
+                    new { Icon="bi-bell", Label="Nhắc trước", Value=(object)$"{(Model.RemindBeforeMinutes <= 0 ? 0 : Model.RemindBeforeMinutes)} phút", Color="emerald" },
+                    new { Icon="bi-layout-text-sidebar-reverse", Label="Mẫu / Code", Value=(object)$"{template} {(code != null ? "• " + code : "")}", Color="violet" },
+                    new { Icon="bi-send-check", Label="Giao cho", Value=(object)(!string.IsNullOrWhiteSpace(Model.ForUser) ? Model.ForUser : Model.ForRole), Color="teal" },
+                    new { Icon="bi-person-check", Label="Người tạo", Value=(object)$"{Model.CreatedBy} • {Model.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm}", Color="gray" },
+                    })
+                    {
+                        <div class="info-row hover-lift">
+                            <div class="info-ico @row.Color"><i class="bi @row.Icon"></i></div>
+                            <div class="info-main">
+                                <div class="info-label">@row.Label</div>
+                                <div class="info-value">@row.Value</div>
+                            </div>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.LocationOrLink))
+                    {
+                        <div class="info-row hover-lift">
+                            <div class="info-ico indigo"><i class="bi bi-geo-alt"></i></div>
+                            <div class="info-main">
+                                <div class="info-label">Địa điểm / Link</div>
+                                <div class="info-value">@Model.LocationOrLink</div>
+                            </div>
+                        </div>
+                    }
+
+                    @* LIÊN HỆ NỔI BẬT + COPY NHANH *@
+                    @if (hasPhone || hasMail)
+                    {
+                        <div class="info-row hover-lift">
+                            <div class="info-ico amber"><i class="bi bi-envelope-paper"></i></div>
+                            <div class="info-main">
+                                <div class="info-label">Liên hệ</div>
+                                <div class="info-value d-flex flex-wrap gap-2 align-items-center">
+                                    @if (hasPhone)
+                                    {
+                                        <a class="chip tel" href="tel:@Model.CustomerPhone">
+                                            <i class="bi bi-telephone me-1"></i>@Model.CustomerPhone
+                                        </a>
+                                        <button type="button" class="chip ghost" data-copy="@Model.CustomerPhone" title="Copy số">
+                                            <i class="bi bi-clipboard"></i>
+                                        </button>
+                                    }
+                                    @if (hasMail)
+                                    {
+                                        <a class="chip mail" href="mailto:@Model.CustomerEmail">
+                                            <i class="bi bi-envelope me-1"></i>@Model.CustomerEmail
+                                        </a>
+                                        <button type="button" class="chip ghost" data-copy="@Model.CustomerEmail" title="Copy email">
+                                            <i class="bi bi-clipboard"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                </div>
+            </div>
+
+            <!-- RIGHT NOTE -->
+            <div class="col-12 col-lg-5">
+                <div class="note-card p-4">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-journal-text"></i>
+                        <strong>Ghi chú</strong>
+                    </div>
+                    <div class="note-content">
+                        @if (string.IsNullOrWhiteSpace(Model.Note))
+                        {
+                            <div class="text-muted">— Không có ghi chú —</div>
+                        }
+                        else
+                        {
+                            <pre class="mb-0">@Model.Note</pre>
+                        }
+                    </div>
+                </div>
+
+                <div class="small text-muted mt-3">
+                    ID: <code>@Model.Id</code>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* ===== Aurora background ===== */
+    .aurora {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background: radial-gradient(800px 400px at 20% 10%, rgba(255,99,132,.14), transparent 60%), radial-gradient(700px 500px at 90% 0%, rgba(59,130,246,.18), transparent 55%), radial-gradient(500px 500px at 80% 80%, rgba(168,85,247,.14), transparent 60%);
+        filter: blur(22px);
+        opacity: .9;
+        animation: auroraMove 10s ease-in-out infinite alternate
+    }
+    @@keyframes auroraMove {
+        0%
+
+    {
+        transform: translateY(-6px)
+    }
+
+    100% {
+        transform: translateY(6px)
+    }
+
+    }
+
+    /* ===== HERO SUMMARY ===== */
+    .hero-summary {
+        position: sticky;
+        top: 64px;
+        z-index: 10;
+        display: flex;
+        gap: 16px;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 16px;
+        border-radius: 18px;
+        background: linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.75));
+        border: 1px solid var(--line);
+        box-shadow: 0 10px 28px rgba(2,6,23,.06);
+        backdrop-filter: blur(10px)
+    }
+
+        .hero-summary .title .strong {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--ink)
+        }
+
+        .hero-summary .facts {
+            margin-top: 6px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px
+        }
+
+        .hero-summary .fact {
+            border: 1px solid var(--line);
+            background: #fff;
+            border-radius: 999px;
+            padding: 6px 10px;
+            font-weight: 700
+        }
+
+            .hero-summary .fact.code {
+                color: #0a5;
+                border-color: #bff3d7;
+                background: #ecfdf5
+            }
+
+        .hero-summary .right {
+            display: flex;
+            align-items: center;
+            gap: 16px
+        }
+
+    .countdown {
+        text-align: center;
+        padding: 8px 12px;
+        border-radius: 14px;
+        background: #f8fafc;
+        border: 1px solid var(--line)
+    }
+
+        .countdown .big {
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: .5px
+        }
+
+        .countdown .lbl {
+            font-size: .75rem;
+            color: #64748b
+        }
+
+    /* ===== Neon glass card ===== */
+    .neo-card {
+        position: relative;
+        z-index: 1;
+        background: var(--glass);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        box-shadow: 0 24px 60px rgba(16,24,40,.08);
+        backdrop-filter: blur(10px)
+    }
+
+    .neon-border {
+        box-shadow: 0 0 0 1px rgba(255,255,255,.06) inset, 0 0 0 1px rgba(99,102,241,.20), 0 10px 30px rgba(59,130,246,.12)
+    }
+
+    .shadow-pulse {
+        animation: pulse 2.4s ease-in-out infinite
+    }
+    @@keyframes pulse {
+        0%,100%
+
+    {
+        box-shadow: 0 0 0 0 rgba(59,130,246,.45)
+    }
+
+    50% {
+        box-shadow: 0 0 24px 6px rgba(59,130,246,.25)
+    }
+
+    }
+
+    .hdr-orb {
+        width: 54px;
+        height: 54px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg,#3b82f6,#a855f7);
+        color: #fff;
+        font-size: 1.4rem
+    }
+
+    /* Status & chips */
+    .status-pill {
+        padding: 6px 12px;
+        border-radius: 999px;
+        color: #fff;
+        font-weight: 700;
+        font-size: .8rem;
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        text-shadow: 0 1px 0 rgba(0,0,0,.12)
+    }
+
+        .status-pill .tiny {
+            font-size: .55rem
+        }
+
+    .pill-wait {
+        background: linear-gradient(135deg,#fbbf24,#f59e0b);
+        box-shadow: 0 0 16px rgba(251,191,36,.28)
+    }
+
+    .pill-late {
+        background: linear-gradient(135deg,#f87171,#dc2626);
+        box-shadow: 0 0 16px rgba(248,113,113,.28)
+    }
+
+    .pill-done {
+        background: linear-gradient(135deg,#34d399,#059669);
+        box-shadow: 0 0 16px rgba(52,211,153,.28)
+    }
+
+    .meta-chip {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 4px 10px;
+        background: rgba(255,255,255,.75);
+        backdrop-filter: blur(5px)
+    }
+
+    /* Timeline */
+    .timeline-bar {
+        position: relative;
+        height: 10px;
+        border-radius: 999px;
+        background: linear-gradient(90deg,#e5e7eb,#e0e7ff);
+        overflow: hidden;
+        border: 1px solid var(--line)
+    }
+
+    .timeline-fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        background: linear-gradient(90deg,#22d3ee,#6366f1,#a855f7);
+        transition: width .6s ease
+    }
+
+    .tl-dot {
+        position: absolute;
+        top: 50%;
+        width: 18px;
+        height: 18px;
+        margin-top: -9px;
+        border-radius: 50%;
+        background: #fff;
+        border: 2px solid #c7d2fe;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .75rem;
+        color: #6366f1;
+        transform: scale(.9);
+        transition: transform .2s,box-shadow .2s
+    }
+
+    .tl-start {
+        left: -2px
+    }
+
+    .tl-mid {
+        left: 50%;
+        transform: translateX(-50%) scale(.9)
+    }
+
+    .tl-end {
+        right: -2px
+    }
+
+    .tl-dot.active {
+        transform: translateX(-50%) scale(1.05);
+        box-shadow: 0 0 0 6px rgba(99,102,241,.12)
+    }
+
+    .tl-start.active, .tl-end.active {
+        transform: scale(1.05)
+    }
+
+    .timeline-legend {
+        display: flex;
+        justify-content: space-between;
+        font-size: .8rem;
+        color: #64748b;
+        margin-top: 6px;
+        padding: 0 4px
+    }
+
+    /* Info rows */
+    .info-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 12px
+    }
+
+    .info-row {
+        display: grid;
+        grid-template-columns: 48px 1fr;
+        gap: 14px;
+        align-items: flex-start;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 12px 14px
+    }
+
+    .hover-lift {
+        transition: transform .18s, box-shadow .18s
+    }
+
+        .hover-lift:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(2,6,23,.06)
+        }
+
+    .info-ico {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 1.15rem;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.18)
+    }
+
+        .info-ico.flame {
+            background: linear-gradient(135deg,#fb923c,#f43f5e)
+        }
+
+        .info-ico.blue {
+            background: linear-gradient(135deg,#60a5fa,#6366f1)
+        }
+
+        .info-ico.emerald {
+            background: linear-gradient(135deg,#10b981,#34d399)
+        }
+
+        .info-ico.violet {
+            background: linear-gradient(135deg,#c084fc,#a855f7)
+        }
+
+        .info-ico.teal {
+            background: linear-gradient(135deg,#14b8a6,#06b6d4)
+        }
+
+        .info-ico.gray {
+            background: linear-gradient(135deg,#94a3b8,#64748b)
+        }
+
+        .info-ico.indigo {
+            background: linear-gradient(135deg,#818cf8,#6366f1)
+        }
+
+        .info-ico.amber {
+            background: linear-gradient(135deg,#fcd34d,#f59e0b)
+        }
+
+    .info-label {
+        color: var(--muted);
+        font-size: .9rem
+    }
+
+    .info-value {
+        color: var(--ink);
+        font-weight: 800
+    }
+
+    /* Chips tel/mail/copy */
+    .chip {
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid
+    }
+
+        .chip.tel {
+            border-color: #fde68a;
+            background: #fffbeb;
+            color: #92400e
+        }
+
+        .chip.mail {
+            border-color: #bae6fd;
+            background: #eff6ff;
+            color: #0c4a6e
+        }
+
+        .chip.ghost {
+            border-color: var(--line);
+            background: #fff;
+            color: #334155
+        }
+
+        .chip:hover {
+            filter: brightness(1.03);
+            transform: translateY(-1px)
+        }
+
+    /* Note */
+    .note-card {
+        border: 1px dashed var(--line);
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 6px 22px rgba(2,6,23,.05)
+    }
+
+    .note-content pre {
+        font-family: var(--bs-font-sans-serif);
+        white-space: pre-wrap
+    }
+
+    /* Buttons */
+    .btn-neo {
+        background: linear-gradient(90deg,#3b82f6,#2563eb);
+        border: none;
+        border-radius: 999px;
+        padding: .56rem 1.05rem;
+        color: #fff;
+        font-weight: 700;
+        box-shadow: 0 12px 28px rgba(37,99,235,.25);
+        transition: all .2s;
+        position: relative;
+        overflow: hidden
+    }
+
+        .btn-neo:hover {
+            filter: brightness(1.08);
+            transform: translateY(-2px)
+        }
+
+    .btn-ghost {
+        border: 1px solid var(--line);
+        background: rgba(255,255,255,.75);
+        border-radius: 999px;
+        font-weight: 700;
+        padding: .56rem 1.05rem;
+        backdrop-filter: blur(6px)
+    }
+
+    .btn-danger-ghost {
+        border: 1px solid #fecaca;
+        color: #dc2626;
+        background: #fff5f5;
+        border-radius: 999px;
+        font-weight: 700;
+        padding: .56rem 1.05rem
+    }
+
+    /* Responsive */
+    @@media (max-width:768px) {
+        .hero-summary
+
+    {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px
+    }
+
+    .countdown {
+        width: 100%
+    }
+
+    .hero-summary .cta {
+        display: flex;
+        width: 100%;
+        gap: 8px
+    }
+
+        .hero-summary .cta .btn {
+            flex: 1
+        }
+
+    .hdr-orb {
+        width: 46px;
+        height: 46px;
+        font-size: 1.1rem
+    }
+
+    .info-row {
+        grid-template-columns: 40px 1fr
+    }
+
+    .info-ico {
+        width: 40px;
+        height: 40px;
+        font-size: 1rem
+    }
+
+    .btn-neo, .btn-ghost, .btn-danger-ghost {
+        width: 100%;
+        justify-content: center
+    }
+
+    }
+</style>
+
+@section Scripts {
+    <script>
+        // Countdown
+        const cd = document.querySelector('.countdown');
+        if(cd){
+          const big = cd.querySelector('.big');
+          const end = new Date(cd.dataset.deadline).getTime();
+          const tick = () => {
+            const now = Date.now(), d = Math.max(0, end - now);
+            const h = String(Math.floor(d/3600000)).padStart(2,'0');
+            const m = String(Math.floor(d%3600000/60000)).padStart(2,'0');
+            const s = String(Math.floor(d%60000/1000)).padStart(2,'0');
+            big.textContent = `${h}:${m}:${s}`;
+            if(d===0) clearInterval(tmr);
+          };
+          tick(); const tmr = setInterval(tick, 1000);
+        }
+
+        // Copy buttons
+        document.querySelectorAll('[data-copy]').forEach(btn=>{
+          btn.addEventListener('click', async ()=>{
+            const v = btn.getAttribute('data-copy');
+            try {
+              await navigator.clipboard.writeText(v);
+              const old = btn.innerHTML;
+              btn.innerHTML = '<i class="bi bi-check2"></i>';
+              setTimeout(()=>btn.innerHTML = old, 1200);
+            } catch { alert('Không copy được'); }
+          });
+        });
+
+        // Ripple
+        document.addEventListener('pointerdown', e=>{
+          const btn = e.target.closest('.ripple'); if(!btn) return;
+          const r = btn.getBoundingClientRect();
+          btn.style.setProperty('--x', `${e.clientX - r.left}px`);
+          btn.style.setProperty('--y', `${e.clientY - r.top}px`);
+        });
+    </script>
+}

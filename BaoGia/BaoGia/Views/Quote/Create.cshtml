@@ -1,0 +1,561 @@
+﻿@using System.Text.Json
+@using BaoGia.Quote.Models
+@model BaoGia.Quote.Models.Quote
+@{
+    ViewData["Title"] = "Tạo báo giá";
+    var productOptions = ViewBag.ProductOptions ?? new object[0];
+    var productsJson = JsonSerializer.Serialize(
+        productOptions,
+        new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }
+    );
+    var reps = (IEnumerable<string>)(ViewBag.Representatives ?? new List<string>());
+}
+
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+<style>
+    .page-hero {
+        background: radial-gradient(1200px 400px at 20% -20%, rgba(56,189,248,.25), transparent 60%), radial-gradient(1000px 300px at 100% 0%, rgba(99,102,241,.25), transparent 60%), linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+        color: #fff;
+        border-radius: 18px;
+        padding: 22px 20px;
+        box-shadow: 0 20px 45px rgba(2,6,23,.25);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .glass-card {
+        backdrop-filter: blur(6px);
+        background: rgba(255,255,255,.98);
+        border: 1px solid rgba(15,23,42,.06);
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(2,6,23,.08);
+    }
+
+    .muted {
+        color: black;
+    }
+
+    .table th, .table td {
+        vertical-align: middle;
+    }
+
+    .action-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 30;
+        border-top: 1px solid rgba(15,23,42,.08);
+        background: rgba(255,255,255,.97);
+        backdrop-filter: blur(6px);
+        padding: .75rem;
+        box-shadow: 0 -6px 20px rgba(2,6,23,.06);
+        border-radius: 0 0 16px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: .75rem;
+        flex-wrap: wrap;
+    }
+
+    .w-120 {
+        width: 120px
+    }
+
+    .w-160 {
+        width: 160px
+    }
+
+    .w-110 {
+        width: 110px
+    }
+
+    .w-90 {
+        width: 90px
+    }
+
+    .item-note {
+        font-size: 13px;
+        color: #555;
+        margin-top: 4px;
+        font-style: italic
+    }
+
+    /* ✅ Ô mô tả lấy từ Catalog (readonly) */
+    .item-catalog-desc {
+        margin-top: 6px;
+        font-size: 13px;
+        color: #334155;
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 8px;
+        padding: 8px 10px;
+        resize: vertical;
+    }
+</style>
+
+<div class="container py-4">
+    <!-- Header -->
+    <div class="page-hero mb-3 d-flex align-items-center justify-content-between">
+        <div>
+            <h2 class="mb-1">Tạo báo giá</h2>
+            <div class="muted">Nhập thông tin “Kính gửi”, thêm sản phẩm, sau đó <b>Xem trước</b> hoặc <b>In PDF</b> theo mẫu.</div>
+        </div>
+        <div>
+            <a asp-controller="ProductCatalog" asp-action="Index" class="btn btn-light btn-sm fw-semibold">↗ Danh mục sản phẩm</a>
+        </div>
+    </div>
+
+    @if (TempData["Err"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Err"]</div>
+    }
+    @if (TempData["MongoWarning"] != null)
+    {
+        <div class="alert alert-warning">@TempData["MongoWarning"]</div>
+    }
+
+    <form asp-action="PrintPreview" method="post" class="glass-card" id="quoteForm">
+        @Html.AntiForgeryToken()
+        <div class="p-3 p-md-4">
+
+            <!-- Mã chứng từ -->
+            <div class="row g-3 mb-2">
+                <div class="col-md-4">
+                    <label asp-for="QuoteCode" class="form-label">Số / Mã chứng từ</label>
+                    <input asp-for="QuoteCode" class="form-control" placeholder="VD: BG-2025-001" />
+                    <small class="text-muted">Hiển thị ở góc phải “Số: …” trên PDF.</small>
+                </div>
+            </div>
+            @* Viết Tắt Tên Công Ty *@
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Tên viết tắt công ty</label>
+                    <div class="input-group">
+                        <input type="text" id="CompanyShortName" name="CompanyShortName" class="form-control" placeholder="VD: MMT" />
+                        <button type="button" class="btn btn-outline-secondary" onclick="generateShortName()">Tạo tự động</button>
+                    </div>
+                    <small class="text-muted">Viết tắt sẽ dựa trên tên công ty (ví dụ: “Công ty TNHH Một Mình Tui” → “MMT”).</small>
+                </div>
+            </div>
+
+            <!-- Kính gửi -->
+            <div class="border rounded p-3 mb-3">
+                <div class="fw-semibold mb-2">Kính gửi</div>
+                <div class="row g-2">
+                    <div class="col-lg-6">
+                        <label asp-for="ReceiverName" class="form-label">Tên đơn vị</label>
+                        <input asp-for="ReceiverName" class="form-control" placeholder="CÔNG TY …" />
+                    </div>
+                    <div class="col-lg-6">
+                        <label asp-for="ReceiverAttention" class="form-label">Attn / Người liên hệ</label>
+                        <input asp-for="ReceiverAttention" class="form-control" placeholder="Người phụ trách / Chức vụ" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="ReceiverAddress" class="form-label">Địa chỉ</label>
+                        <input asp-for="ReceiverAddress" class="form-control" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ReceiverPhone" class="form-label">Số điện thoại</label>
+                        <input asp-for="ReceiverPhone" class="form-control" placeholder="0901 234 567" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ReceiverEmail" class="form-label">Email</label>
+                        <input asp-for="ReceiverEmail" type="email" class="form-control" placeholder="example@company.com" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ghi chú tổng -->
+            <div class="mb-3">
+                <label asp-for="Note" class="form-label">Ghi chú</label>
+                <textarea asp-for="Note" class="form-control" rows="3" placeholder="Nhập ghi chú cho báo giá..."></textarea>
+            </div>
+
+            <!-- Thêm sản phẩm -->
+            <div class="border rounded p-3 mb-3">
+                <div class="row g-2 align-items-end">
+                    <div class="col-lg-6">
+                        <label class="form-label">Chọn sản phẩm</label>
+                        <select class="form-select" id="productSelect">
+                            <option value="">-- Chọn một sản phẩm --</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-2">
+                        <label class="form-label">Số lượng</label>
+                        <input type="number" min="1" value="1" id="selectQty" class="form-control" />
+                    </div>
+                    <div class="col-lg-2">
+                        <label class="form-label">Thuế (%)</label>
+                        <input type="number" min="0" max="99" value="0" id="selectTax" class="form-control" />
+                    </div>
+                    <div class="col-lg-2 d-grid">
+                        <button type="button" class="btn btn-primary" id="btnAddProduct">+ Thêm vào báo giá</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bảng sản phẩm -->
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle" id="itemsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="min-width:260px">Mô tả</th>
+                            <th class="w-160">Mã hàng</th>
+                            <th class="w-90 text-end">SL</th>
+                            <th class="w-160 text-end">Đơn giá (VND)</th>
+                            <th class="w-110 text-end">Discount (%)</th>
+                            <th class="w-90 text-end">Thuế %</th>
+                            <th class="w-160 text-end">Thành tiền</th>
+                            <th class="w-90"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Items == null || Model.Items.Count == 0)
+                        {
+                            Model.Items = new List<QuoteItem> {
+                        new QuoteItem { Quantity = 1, UnitPrice = 0m, TaxRate = 0, DiscountPercent = 0m }
+                        };
+                        }
+                        @for (var i = 0; i < Model.Items.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    <!-- Tên hàng / mô tả ngắn -->
+                                    <input name="Items[@i].Description" class="form-control" value="@Model.Items[i].Description" placeholder="Tên thiết bị…" />
+
+                                    <!-- ✅ Mô tả (từ Catalog) – readonly -->
+                                    <textarea class="form-control item-catalog-desc" rows="2" placeholder="Mô tả (từ danh mục)…" readonly>@(Model.Items[i].CatalogDesc ?? "")</textarea>
+
+                                    <!-- Hidden để post về server -->
+                                    <input type="hidden" name="Items[@i].CatalogDesc" value="@(Model.Items[i].CatalogDesc ?? "")" class="item-catalog-desc-hidden" />
+
+                                    <!-- Ghi chú của người lập báo giá -->
+                                    <textarea name="Items[@i].ItemNote" class="form-control item-note" rows="1" placeholder="Ghi chú (tùy chọn)">@(Model.Items[i].ItemNote ?? "")</textarea>
+                                </td>
+
+                                <td>
+                                    <input name="Items[@i].Model" class="form-control" value="@Model.Items[i].Model" placeholder="UTREL30-WIFI…" />
+                                </td>
+
+                                <td>
+                                    <input name="Items[@i].Quantity" type="number" min="1" class="form-control text-end quantity-input" value="@Model.Items[i].Quantity" />
+                                </td>
+
+                                <!-- ✅ Đổi sang type=text để hiển thị định dạng ngàn -->
+                                <td>
+                                    <input name="Items[@i].UnitPrice"
+                                           type="text"
+                                           inputmode="decimal"
+                                           class="form-control text-end price-input currency-input"
+                                           value="@Model.Items[i].UnitPrice"
+                                           placeholder="0" />
+                                </td>
+
+                                <td>
+                                    <input name="Items[@i].DiscountPercent"
+                                           type="number"
+                                           step="0.01"
+                                           min="0"
+                                           max="100"
+                                           class="form-control text-end discount-input"
+                                           value="@(Model.Items[i].DiscountPercent)" />
+                                </td>
+
+                                <td>
+                                    <input name="Items[@i].TaxRate"
+                                           type="number"
+                                           min="0"
+                                           max="99"
+                                           class="form-control text-end tax-input"
+                                           value="@Model.Items[i].TaxRate" />
+                                </td>
+
+                                <td class="text-end subtotal-cell">0</td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-outline-danger btn-sm btn-remove">✖</button>
+                                </td>
+                            </tr>
+
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <br />
+            <small class="text-muted">
+                Cần thêm dòng trống?
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnAddEmpty">+ Thêm dòng trống</button>
+            </small>
+            <br /><br />
+
+            <!-- Bảo hành -->
+            <div class="border rounded p-3 mb-3">
+                <div class="fw-semibold mb-2">IV) THỜI GIAN BẢO HÀNH:</div>
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span>Chính hãng</span>
+                    <input asp-for="WarrantyMonths" type="number" min="0" class="form-control w-120" />
+                    <span>tháng kể từ ngày nhận hàng.</span>
+
+                    <button type="button" id="btnGift" class="btn btn-sm btn-outline-primary ms-2">+ Tặng thêm</button>
+
+                    <div id="giftWrap" class="d-none d-flex align-items-center gap-2">
+                        <span>Tặng</span>
+                        <input asp-for="BonusWarrantyMonths" type="number" min="1" class="form-control w-120" placeholder="Số tháng" />
+                        <span>tháng</span>
+                    </div>
+                </div>
+                <small class="text-muted d-block mt-1">
+                    Chỉ khi nhập số tháng tặng &gt; 0 thì phần “tặng thêm … tháng” mới in ra PDF.
+                </small>
+            </div>
+
+            <!-- Hiệu lực -->
+            <div class="border rounded p-3 mb-3">
+                <div class="fw-semibold mb-2">V) HIỆU LỰC CỦA BẢNG CHÀO GIÁ:</div>
+                <div class="row g-2 align-items-center">
+                    <div class="col-6 col-md-2">
+                        <label class="form-label">Thời hạn</label>
+                        <input asp-for="ValidityValue" type="number" min="1" class="form-control" />
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label">Đơn vị</label>
+                        <select asp-for="ValidityUnit" id="validityUnit" class="form-select">
+                            <option value="ngày">ngày</option>
+                            <option value="tuần">tuần</option>
+                            <option value="tháng">tháng</option>
+                            <option value="năm">năm</option>
+                        </select>
+                    </div>
+                </div>
+                <small class="text-muted">Ví dụ: 15 ngày kể từ ngày chào giá.</small>
+            </div>
+
+            <!-- Người báo giá -->
+            <div class="border rounded p-3 mb-3">
+                <div class="col-md-4">
+                    <label asp-for="SenderRepresentative" class="form-label">Người báo giá (đại diện SMARTTECH)</label>
+                    <select asp-for="SenderRepresentative" class="form-select">
+                        <option value="">-- Chọn người đại diện --</option>
+                        @foreach (var r in reps)
+                        {
+                            <option value="@r" selected="@(Model.SenderRepresentative == r)">@r</option>
+                        }
+                    </select>
+                    <small class="text-muted">Tên sẽ hiển thị ở phần chữ ký trên PDF.</small>
+                </div>
+            </div>
+
+        </div>
+
+        <br />
+        <div class="action-bar">
+            <div class="muted small">Xem trước để kiểm tra bố cục PDF; In sẽ lưu vào Mongo + xuất PDF.</div>
+            <div class="d-flex gap-2">
+                <button type="submit" formaction="@Url.Action("PrintPreview","Quote")" class="btn btn-secondary">👀 Xem trước</button>
+                <button type="submit" formaction="@Url.Action("Print","Quote")" class="btn btn-primary">🖨️ In PDF</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        // ===== Dữ liệu sản phẩm (id, name, model, brand, price, description) =====
+        const PRODUCTS = @Html.Raw(Json.Serialize(ViewBag.ProductOptions ?? new List<object>()));
+
+        // ----- Fill select sản phẩm -----
+        (function fillProductSelect() {
+            const sel = document.getElementById('productSelect');
+            if (!sel) return;
+            sel.innerHTML = '';
+            const ph = document.createElement('option');
+            ph.value = '';
+            ph.textContent = '-- Chọn một sản phẩm --';
+            sel.appendChild(ph);
+
+            (Array.isArray(PRODUCTS) ? PRODUCTS : []).forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = (p.id ?? '').toString();
+                opt.textContent = `${p.name ?? ''}${p.model ? ' (' + p.model + ')' : ''}${p.brand ? ' - ' + p.brand : ''}`;
+                sel.appendChild(opt);
+            });
+        })();
+
+        const tbody = document.querySelector('#itemsTable tbody');
+
+        document.getElementById('btnAddProduct')?.addEventListener('click', () => {
+            const sel = document.getElementById('productSelect');
+            if (!sel) return;
+            const id  = sel.value;
+            const qty = parseInt(document.getElementById('selectQty').value || '1', 10);
+            const tax = parseInt(document.getElementById('selectTax').value || '0', 10);
+            if (!id) return;
+
+            const p = (PRODUCTS || []).find(x => (x.id ?? '').toString() === id) || {};
+            addItemRow({
+                description    : `${p.name ?? ''}${p.brand ? ' (' + p.brand + ')' : ''}`,
+                catalogDesc    : p.description ?? '',
+                model          : p.model ?? '',
+                quantity       : qty,
+                unitPrice      : Number(p.price ?? 0),
+                discountPercent: 0,
+                taxRate        : tax
+            });
+        });
+
+        document.getElementById('btnAddEmpty')?.addEventListener('click', () => {
+            addItemRow({ description:'', catalogDesc:'', model:'', quantity:1, unitPrice:0, discountPercent:0, taxRate:0 });
+        });
+
+        // ====== Helpers format/parse tiền tệ ======
+        function formatCurrencyVN(input) {
+            let v = (input ?? '').toString();
+            v = v.replace(/[^0-9.,]/g, '');
+            if (v.includes(',') && v.includes('.')) v = v.replace(/\./g, '');
+            const parts = v.split(',');
+            let intPart = (parts[0] || '').replace(/\D/g,'');
+            let fracPart = (parts[1] || '').replace(/\D/g,'');
+            if (intPart === '') intPart = '0';
+            const intFormatted = new Intl.NumberFormat('vi-VN').format(parseInt(intPart,10));
+            return fracPart.length ? `${intFormatted},${fracPart}` : intFormatted;
+        }
+        function normalizeForSubmit(displayValue) {
+            if (!displayValue) return '';
+            return displayValue.toString().replace(/\./g,'').replace(',', '.');
+        }
+        function parseDisplayNumber(displayValue) {
+            const s = normalizeForSubmit(displayValue);
+            const n = parseFloat(s);
+            return isNaN(n) ? 0 : n;
+        }
+
+        // ====== Thêm 1 dòng hàng ======
+        function addItemRow({description, catalogDesc, model, quantity, unitPrice, discountPercent, taxRate}) {
+            const idx = tbody.querySelectorAll('tr').length;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>
+                    <input name="Items[${idx}].Description" class="form-control" value="${escapeHtml(description)}" placeholder="Tên thiết bị…" />
+                    <textarea class="form-control item-catalog-desc mt-2" rows="2" placeholder="Mô tả (từ danh mục)…" readonly>${escapeHtml(catalogDesc)}</textarea>
+                    <input type="hidden" name="Items[${idx}].CatalogDesc" class="item-catalog-desc-hidden" value="${escapeHtml(catalogDesc)}" />
+                    <textarea name="Items[${idx}].ItemNote" class="form-control item-note mt-2" rows="1" placeholder="Ghi chú (tùy chọn)"></textarea>
+                </td>
+                <td><input name="Items[${idx}].Model" class="form-control" value="${escapeHtml(model)}" placeholder="UTREL30-WIFI…" /></td>
+                <td><input name="Items[${idx}].Quantity" type="number" min="1" class="form-control text-end quantity-input" value="${quantity}" /></td>
+                <td>
+                    <input name="Items[${idx}].UnitPrice"
+                           type="text" inputmode="decimal"
+                           class="form-control text-end price-input currency-input"
+                           value="${formatCurrencyVN(unitPrice)}" placeholder="0" />
+                </td>
+                <td><input name="Items[${idx}].DiscountPercent" type="number" step="0.01" min="0" max="100" class="form-control text-end discount-input" value="${discountPercent}" /></td>
+                <td><input name="Items[${idx}].TaxRate" type="number" min="0" max="99" class="form-control text-end tax-input" value="${taxRate}" /></td>
+                <td class="text-end subtotal-cell">0</td>
+                <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm btn-remove">✖</button></td>
+            `;
+            tbody.appendChild(tr);
+            recalcRow(tr);
+            recalcGrand();
+        }
+
+        // ====== Xoá dòng ======
+        tbody.addEventListener('click', e => {
+            if (e.target.closest('.btn-remove')) {
+                e.target.closest('tr').remove();
+                reindexRows();
+                recalcAll();
+                recalcGrand();
+            }
+        });
+
+        // ====== Recalc khi nhập ======
+        tbody.addEventListener('input', e => {
+            if (['quantity-input','price-input','tax-input','discount-input'].some(c => e.target.classList.contains(c))) {
+                recalcRow(e.target.closest('tr'));
+                recalcGrand();
+            }
+        });
+
+        // ====== Tự format tiền khi gõ/blur ======
+        document.addEventListener('input', function (e) {
+            const el = e.target;
+            if (!el.classList.contains('currency-input')) return;
+            const atEnd = el.selectionStart === el.value.length;
+            el.value = formatCurrencyVN(el.value);
+            if (atEnd) el.selectionStart = el.selectionEnd = el.value.length;
+        });
+        document.addEventListener('blur', function (e) {
+            const el = e.target;
+            if (!el.classList.contains('currency-input')) return;
+            el.value = formatCurrencyVN(el.value);
+        }, true);
+
+        // ====== Tính tiền dòng & tổng ======
+        function recalcRow(tr) {
+            const qty   = +tr.querySelector('.quantity-input').value || 0;
+            const price = parseDisplayNumber(tr.querySelector('.price-input').value);
+            const tax   = +tr.querySelector('.tax-input').value || 0;
+            let disc    = +tr.querySelector('.discount-input').value || 0;
+            if (disc < 0) disc = 0; if (disc > 100) disc = 100;
+            tr.querySelector('.discount-input').value = disc;
+            const sub = qty * price;
+            const afterDisc = sub * (1 - (disc/100));
+            const total = afterDisc * (1 + (tax/100));
+            tr.querySelector('.subtotal-cell').textContent = new Intl.NumberFormat('vi-VN').format(total);
+        }
+        function recalcAll(){ tbody.querySelectorAll('tr').forEach(recalcRow); }
+        function recalcGrand(){
+            let sum = 0;
+            tbody.querySelectorAll('.subtotal-cell').forEach(td => {
+                const n = Number((td.textContent||'').replaceAll('.','').replace(',','.')) || 0;
+                sum += n;
+            });
+            const el = document.getElementById('grandTotal');
+            if (el) el.textContent = new Intl.NumberFormat('vi-VN').format(sum);
+        }
+
+        function escapeHtml(s){
+            return (s??'').toString().replace(/[&<>\"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+        }
+
+        function reindexRows(){
+            const rows = tbody.querySelectorAll('tr');
+            rows.forEach((tr,i)=>{
+                tr.querySelectorAll('input, textarea, select').forEach(el=>{
+                    const name = el.getAttribute('name');
+                    if(name && name.includes('Items[')){
+                        el.setAttribute('name', name.replace(/Items\[\d+\]/, `Items[${i}]`));
+                    }
+                });
+            });
+        }
+
+        // ====== PREFILL từ URL (?code=&to=&phone=&email=&template=) ======
+        (function prefillFromQuery(){
+            const qs = new URLSearchParams(location.search);
+            const pre = {
+                code: (qs.get('code') || '').trim(),
+                to: (qs.get('to') || '').trim(),
+                phone: (qs.get('phone') || '').trim(),
+                email: (qs.get('email') || '').trim(),
+                note: (qs.get('note') || '').trim()
+            };
+            if (!pre.code && !pre.to && !pre.phone && !pre.email && !pre.note) return;
+
+            const setVal = (sel, val) => {
+                const el = document.querySelector(sel);
+                if (el && !el.value && val) el.value = val;
+            };
+
+            setVal("input[name*='Code' i]", pre.code);
+            setVal("input[name*='Customer' i]", pre.to);
+            setVal("input[name*='Phone' i]", pre.phone);
+            setVal("input[name*='Email' i]", pre.email);
+            setVal("textarea[name*='Note' i]", pre.note);
+        })();
+    </script>
+}
+
+
+
+

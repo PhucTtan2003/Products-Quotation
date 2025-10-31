@@ -1,0 +1,576 @@
+﻿@using BaoGia.Authorization.Models;
+@model IEnumerable<AccountModel>
+
+@{
+    ViewData["Title"] = "Danh sách tài khoản";
+    string RoleName(int roleId) => roleId == 1 ? "Admin" : (roleId == 2 ? "Employee" : $"Role {roleId}");
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container py-4 account-page">
+    <!-- HERO / TOOLBAR -->
+    <div class="hero-wrap d-flex align-items-center justify-content-between gap-3 mb-3 flex-wrap">
+        <div class="d-flex align-items-center gap-3">
+            <div class="hero-icon">
+                <i class="bi bi-people"></i>
+            </div>
+            <div>
+                <h2 class="hero-title mb-0">Danh sách tài khoản</h2>
+                <div class="hero-sub">Quản lý người dùng, vai trò và trạng thái hoạt động</div>
+            </div>
+        </div>
+        <a class="btn btn-primary btn-lg rounded-3 shadow-sm" asp-controller="Admin" asp-action="CreateAccount">
+            <i class="bi bi-person-plus me-2"></i> Tạo tài khoản (User)
+        </a>
+    </div>
+
+    @if (TempData["Ok"] != null)
+    {
+        <div class="alert alert-success shadow-sm rounded-3"><i class="bi bi-check2-circle me-2"></i>@TempData["Ok"]</div>
+    }
+    @if (TempData["Err"] != null)
+    {
+        <div class="alert alert-danger shadow-sm rounded-3"><i class="bi bi-exclamation-triangle me-2"></i>@TempData["Err"]</div>
+    }
+
+    <div class="card border-0 shadow-xl rounded-4 table-card">
+        <div class="card-body p-3 p-md-4">
+            <!-- Toolbar (sticky) -->
+            <div class="table-toolbar sticky-top">
+                <div class="row g-2 align-items-center">
+                    <div class="col-12 col-md-5">
+                        <div class="searchbox">
+                            <i class="bi bi-search"></i>
+                            <input id="tblSearch" type="text" class="form-control" placeholder="Tìm username, userId…">
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3 col-lg-2">
+                        <select id="roleFilter" class="form-select">
+                            <option value="">Tất cả vai trò</option>
+                            <option value="Admin">Admin</option>
+                            <option value="Employee">Employee</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2 col-lg-2">
+                        <select id="perPage" class="form-select">
+                            <option value="10">10 / trang</option>
+                            <option value="20">20 / trang</option>
+                            <option value="50">50 / trang</option>
+                            <option value="100">100 / trang</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-2 text-md-end d-flex gap-2 justify-content-md-end">
+                        <button id="btnDensity" class="btn btn-light btn-sm" title="Đổi mật độ hiển thị">
+                            <i class="bi bi-aspect-ratio"></i>
+                        </button>
+                        <button id="btnExport" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-filetype-csv me-1"></i>CSV
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick filters -->
+                <div class="quick-chips mt-2">
+                    <button class="chip qf" data-role="">Tất cả</button>
+                    <button class="chip qf chip-admin" data-role="Admin">Admin</button>
+                    <button class="chip qf chip-emp" data-role="Employee">Employee</button>
+                </div>
+            </div>
+
+            <!-- Bảng có vùng cuộn riêng để có thanh kéo ngang+dọc -->
+            <div class="table-scroll">
+                <table id="accountsTable" class="table align-middle account-table table-sticky table-wide" style="align-content:center">
+                    <thead>
+                        <tr>
+                            <th data-sort="username" style="min-width:260px">Username</th>
+                            <th data-sort="role" style="min-width:120px">Role</th>
+                            <th data-sort="active" style="min-width:120px">Active</th>
+                            <th data-sort="userid" style="min-width:160px">UserId</th>
+                            <th class="text-end" style="min-width:380px; vertical-align: middle; text-align: center; background:linear-gradient(90deg,#3b82f6,#8b5cf6); color:white">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">
+                                    <span class="avatar">@((a.Username ?? "?").Trim().Substring(0, 1).ToUpper())</span>
+                                    <span class="uname">@a.Username</span>
+                                </td>
+                                <td style="text-align:center; vertical-align:middle;">
+                                    <span class="role badge-pill @(RoleName(a.RoleId)=="Admin"?"pill-admin":"pill-emp")">
+                                        @RoleName(a.RoleId)
+                                    </span>
+                                </td>
+                                <td style="text-align:center; vertical-align:middle;">
+                                    @if (a.isActive)
+                                    {
+                                        <span class="state state-pill on"><i class="bi bi-check2-circle me-1"></i>Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="state state-pill off"><i class="bi bi-slash-circle me-1"></i>Inactive</span>
+                                    }
+                                </td>
+                                <td style="text-align:center; vertical-align:middle;" class="mono">@((a.UserId?.ToString()) ?? "-")</td>
+                                <td class="text-end" style="text-align:center; vertical-align:middle;">
+                                    <div class="btn-toolbar justify-content-end" role="toolbar">
+                                        <a class="btn btn-sm btn-outline-primary me-1 rounded-3"
+                                           asp-controller="Admin" asp-action="EditAccount" asp-route-id="@a.Id">
+                                            <i class="bi bi-pencil-square me-1"></i>Sửa
+                                        </a>
+                                        <form class="d-inline" asp-controller="Admin" asp-action="ToggleActive" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@a.Id" />
+                                            <button type="submit" class="btn btn-sm rounded-3 @(a.isActive ? "btn-warning" : "btn-success")">
+                                                <i class="bi @(a.isActive ? "bi-lock" : "bi-unlock") me-1"></i>
+                                                @(a.isActive ? "Khóa" : "Mở")
+                                            </button>
+                                        </form>
+                                        <form class="d-inline" asp-controller="Admin" asp-action="Delete" method="post"
+                                              onsubmit="return confirm('Xóa vĩnh viễn tài khoản này?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@a.Id" />
+                                            <button type="submit" class="btn btn-sm btn-danger ms-1 rounded-3">
+                                                <i class="bi bi-trash3 me-1"></i>Xóa
+                                            </button>
+                                        </form>
+                                        <a class="btn btn-sm btn-outline-secondary ms-1 rounded-3"
+                                           asp-controller="Admin" asp-action="LoginHistory" asp-route-accountId="@a.Id">
+                                            <i class="bi bi-clock-history me-1"></i>Lịch sử đăng nhập
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <div class="small text-muted">Hiển thị <span id="rangeInfo"></span></div>
+                <div>
+                    <button id="prevPage" class="btn btn-sm btn-outline-secondary me-1 rounded-3">
+                        <i class="bi bi-chevron-left"></i> Trước
+                    </button>
+                    <button id="nextPage" class="btn btn-sm btn-outline-secondary rounded-3">
+                        Sau <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== INLINE CSS ========== -->
+<style>
+    body {
+        background: linear-gradient(180deg,#f8f9fa 0%,#eaf3ff 100%)
+    }
+
+    .account-page {
+        max-width: 1200px
+    }
+
+    /* HERO */
+    .hero-wrap {
+        background: radial-gradient(800px 300px at 0% -30%, rgba(56,189,248,.18), transparent 60%), radial-gradient(700px 260px at 100% 0%, rgba(99,102,241,.18), transparent 60%), linear-gradient(135deg,#ffffff,#f4f7ff);
+        border-radius: 18px;
+        padding: 14px 18px;
+        box-shadow: 0 10px 30px rgba(2,6,23,.06);
+    }
+
+    .hero-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg,#60a5fa,#a78bfa);
+        color: #fff;
+        font-size: 1.25rem;
+        box-shadow: 0 10px 20px rgba(99,102,241,.2)
+    }
+
+    .hero-title {
+        font-weight: 800;
+        letter-spacing: .3px;
+        background: linear-gradient(90deg,#0ea5e9,#6366f1);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent
+    }
+
+    .hero-sub {
+        color: #64748b;
+        font-size: .9rem
+    }
+
+    /* Toolbar */
+    .table-toolbar {
+        background: #fff;
+        border-radius: 14px;
+        padding: 12px 14px;
+        box-shadow: 0 6px 16px rgba(2,6,23,.04);
+        margin-bottom: 10px
+    }
+
+    .searchbox {
+        position: relative
+    }
+
+        .searchbox i {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9aa0a6
+        }
+
+        .searchbox .form-control {
+            padding-left: 34px;
+            border-radius: 12px;
+            border: 1px solid rgba(13,110,253,.18)
+        }
+
+    select.form-select {
+        border-radius: 12px;
+        border: 1px solid rgba(13,110,253,.18)
+    }
+
+    /* quick chips */
+    .quick-chips {
+        display: flex;
+        gap: .5rem;
+        flex-wrap: wrap
+    }
+
+        .quick-chips .chip {
+            cursor: pointer;
+            background: #eef2ff;
+            color: #334155;
+            padding: .35rem .7rem;
+            border-radius: 999px;
+            border: 1px solid rgba(99,102,241,.25);
+            font-weight: 700;
+            font-size: .85rem
+        }
+
+            .quick-chips .chip.qf.active {
+                outline: 2px solid rgba(99,102,241,.35)
+            }
+
+    .chip-admin {
+        background: #ffe4e6
+    }
+
+    .chip-emp {
+        background: #dcfce7
+    }
+
+    /* Bảng + vùng cuộn */
+    .table-scroll {
+        max-height: 560px;
+        overflow: auto;
+        border-radius: 16px;
+        background: rgba(255,255,255,.92);
+        backdrop-filter: blur(6px);
+        box-shadow: 0 8px 28px rgba(2,6,23,.06)
+    }
+
+    .table-wide {
+        min-width: 1080px
+    }
+
+    .table-sticky thead th {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        border: 0;
+        text-transform: uppercase;
+        font-size: .8rem;
+        letter-spacing: .2px;
+        vertical-align:middle;
+        text-align:center;
+    }
+
+    /* Sortable headers */
+    .table thead th[data-sort] {
+        cursor: pointer;
+        background: linear-gradient(90deg,#3b82f6,#8b5cf6);
+        color: #fff
+    }
+
+        .table thead th[data-sort].asc::after {
+            content: " ↑";
+            font-weight: 700
+        }
+
+        .table thead th[data-sort].desc::after {
+            content: " ↓";
+            font-weight: 700
+        }
+
+    .account-table tbody td {
+        border-top: 1px solid rgba(15,23,42,.06);
+        color: #0f172a;
+        vertical-align: middle
+    }
+
+    .account-table tbody tr:hover {
+        background: rgba(99,102,241,.05)
+    }
+
+    /* Avatar & username */
+    .avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: inline-grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: .85rem;
+        margin-right: .5rem;
+        color: #fff;
+        background: linear-gradient(135deg,#0ea5e9,#6366f1);
+        box-shadow: 0 6px 14px rgba(99,102,241,.25)
+    }
+
+    .uname {
+        word-break: break-word
+    }
+
+    /* Role pills */
+    .badge-pill {
+        display: inline-block;
+        padding: .35rem .6rem;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: .8rem;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(0,0,0,.08)
+    }
+
+    .pill-admin {
+        background: linear-gradient(90deg,#f43f5e,#f97316)
+    }
+
+    .pill-emp {
+        background: linear-gradient(90deg,#22c55e,#06b6d4)
+    }
+
+    /* Active state */
+    .state-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: .3rem;
+        padding: .35rem .6rem;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: .8rem;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(0,0,0,.08)
+    }
+
+        .state-pill.on {
+            background: linear-gradient(90deg,#10b981,#34d399)
+        }
+
+        .state-pill.off {
+            background: linear-gradient(90deg,#64748b,#94a3b8)
+        }
+
+    .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace
+    }
+
+    /* Scrollbar đẹp */
+    .table-scroll::-webkit-scrollbar {
+        height: 10px;
+        width: 10px
+    }
+
+    .table-scroll::-webkit-scrollbar-thumb {
+        background: rgba(99,102,241,.35);
+        border-radius: 6px
+    }
+
+        .table-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(99,102,241,.55)
+        }
+
+    .btn {
+        border-radius: 12px !important
+    }
+
+    /* density: thu gọn hàng */
+    .table-compact .account-table tbody td {
+        padding-top: .35rem;
+        padding-bottom: .35rem
+    }
+
+    .table-compact .table-toolbar {
+        padding: 8px 12px
+    }
+
+    /* copy button in UserId */
+    .copy-btn {
+        margin-left: .4rem;
+        border: 0;
+        background: transparent;
+        color: #64748b
+    }
+
+        .copy-btn:hover {
+            color: #0ea5e9
+        }
+</style>
+
+@section Scripts {
+    <script>
+        (function(){
+          const table = document.getElementById('accountsTable');
+          const rows = [...table.querySelectorAll('tbody tr')];
+          const search = document.getElementById('tblSearch');
+          const roleSel = document.getElementById('roleFilter');
+          const perPageSel = document.getElementById('perPage');
+          const range = document.getElementById('rangeInfo');
+          const prev = document.getElementById('prevPage');
+          const next = document.getElementById('nextPage');
+          const btnExport = document.getElementById('btnExport');
+          const btnDensity = document.getElementById('btnDensity');
+          const toolbarCard = document.querySelector('.table-card');
+          const chips = [...document.querySelectorAll('.quick-chips .qf')];
+
+          // Add copy buttons to UserId cells
+          rows.forEach(r=>{
+            const td = r.querySelector('td.mono');
+            if(td && !td.querySelector('.copy-btn') && td.textContent.trim()!=='-'){
+              const btn = document.createElement('button');
+              btn.className='copy-btn';
+              btn.type='button';
+              btn.title='Copy UserId';
+              btn.innerHTML='<i class="bi bi-clipboard"></i>';
+              btn.addEventListener('click', ()=>{
+                navigator.clipboard.writeText(td.childNodes[0].textContent.trim());
+              });
+              td.appendChild(btn);
+            }
+          });
+
+          let page=1, per=parseInt(perPageSel.value,10)||10;
+          let sortKey=null, sortDir=1; // 1 asc, -1 desc
+
+          const getRowData = (r)=>({
+            username: r.querySelector('.uname')?.textContent.trim().toLowerCase() || '',
+            role: r.querySelector('.role')?.textContent.trim() || '',
+            active: (r.querySelector('.state')?.textContent.includes('Active') ? 1 : 0),
+            userid: r.querySelector('.mono')?.childNodes[0].textContent.trim().toLowerCase() || ''
+          });
+
+          function applySort(list){
+            if(!sortKey) return list;
+            const ths = table.tHead.querySelectorAll('th[data-sort]');
+            ths.forEach(th=>th.classList.remove('asc','desc'));
+            const th = table.tHead.querySelector(`th[data-sort="${sortKey}"]`);
+            if(th) th.classList.add(sortDir===1?'asc':'desc');
+            return list.slice().sort((a,b)=>{
+              const da=getRowData(a)[sortKey], db=getRowData(b)[sortKey];
+              if(da<db) return -1*sortDir;
+              if(da>db) return 1*sortDir;
+              return 0;
+            });
+          }
+
+          function filter(){
+            const q=(search.value||'').toLowerCase();
+            const roleVal=roleSel.value;
+            let filtered=rows.filter(r=>{
+              const txt=r.innerText.toLowerCase();
+              const roleCell=r.querySelector('.role')?.innerText.trim();
+              return (!q||txt.includes(q)) && (!roleVal||roleCell===roleVal);
+            });
+
+            // sort
+            filtered = applySort(filtered);
+
+            // paging
+            const total=filtered.length;
+            const start=(page-1)*per;
+            const end=Math.min(start+per,total);
+
+            rows.forEach(r=>r.style.display='none');
+            filtered.slice(start,end).forEach(r=>r.style.display='');
+
+            range.textContent = `${total?start+1:0}-${end} / ${total}`;
+            prev.disabled = page<=1;
+            next.disabled = end>=total;
+          }
+
+          // events
+          search.addEventListener('input', ()=>{ page=1; filter(); });
+          roleSel.addEventListener('change', ()=>{ page=1; filter(); });
+          perPageSel.addEventListener('change', ()=>{ per=parseInt(perPageSel.value,10)||10; page=1; filter(); });
+          prev.addEventListener('click', ()=>{ if(page>1){ page--; filter(); } });
+          next.addEventListener('click', ()=>{ page++; filter(); });
+
+          // quick chips
+          chips.forEach(c=>{
+            c.addEventListener('click', ()=>{
+              chips.forEach(x=>x.classList.remove('active'));
+              c.classList.add('active');
+              roleSel.value = c.dataset.role || '';
+              page=1; filter();
+            });
+          });
+          (chips.find(c=>c.dataset.role==='')||chips[0])?.classList.add('active');
+
+          // sorting
+          table.tHead.querySelectorAll('th[data-sort]').forEach(th=>{
+            th.addEventListener('click', ()=>{
+              const key = th.dataset.sort;
+              if(sortKey===key) sortDir*=-1; else { sortKey=key; sortDir=1; }
+              page=1; filter();
+            });
+          });
+
+          // density toggle
+          btnDensity.addEventListener('click', ()=>{
+            toolbarCard.classList.toggle('table-compact');
+          });
+
+          // export CSV (từ danh sách đã lọc + sắp xếp)
+          btnExport.addEventListener('click', ()=>{
+            const q=(search.value||'').toLowerCase();
+            const roleVal=roleSel.value;
+
+            let filtered=rows.filter(r=>{
+              const txt=r.innerText.toLowerCase();
+              const roleCell=r.querySelector('.role')?.innerText.trim();
+              return (!q||txt.includes(q)) && (!roleVal||roleCell===roleVal);
+            });
+            filtered = applySort(filtered);
+
+            const data = filtered.map(r=>{
+              const d=getRowData(r);
+              return [
+                `"${(d.username||'').replace(/"/g,'""')}"`,
+                `"${d.role}"`,
+                d.active?'"Active"':'"Inactive"',
+                `"${(r.querySelector('.mono')?.childNodes[0].textContent.trim()||'').replace(/"/g,'""')}"`
+              ].join(',');
+            });
+            const header = 'Username,Role,Active,UserId';
+            const csv = [header, ...data].join('\n');
+            const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href=url; a.download='accounts.csv'; a.click();
+            URL.revokeObjectURL(url);
+          });
+
+          // init
+          filter();
+        })();
+    </script>
+}

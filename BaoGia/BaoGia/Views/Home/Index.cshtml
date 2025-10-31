@@ -1,0 +1,155 @@
+﻿@{
+    ViewData["Title"] = "Trang chủ - SmartTech Quotation Suite";
+}
+
+<div class="home-container">
+    <!-- Hero section -->
+    <section class="hero text-center text-white">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <img src="~/Pictures/logo.png" alt="SmartTech Logo" class="hero-logo mb-3" />
+            <h1 class="fw-bold mb-2">SmartTech Quotation Suite</h1>
+            <p class="lead mb-4">Giải pháp quản lý báo giá & vận hành thông minh cho doanh nghiệp hiện đại</p>
+            <a href="https://smarttech.vn" target="_blank" class="btn btn-light btn-lg shadow-sm">
+                🌐 Truy cập website chính
+            </a>
+        </div>
+    </section>
+
+    <!-- Tin tức -->
+    <section class="news-section container my-5">
+        <h2 class="section-title text-center mb-4">
+            📰 Tin tức & cập nhật
+        </h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="news-card">
+                    <img src="https://cdn.pixabay.com/photo/2015/01/08/18/26/startup-593341_1280.jpg" alt="Tin tức 1" />
+                    <div class="p-3">
+                        <h5 class="fw-bold">Cập nhật hệ thống báo giá v2.0</h5>
+                        <p class="text-muted small">
+                            Phiên bản mới giúp quản lý đơn hàng và báo giá nhanh hơn 35%, tối ưu trải nghiệm người dùng và bảo mật dữ liệu.
+                        </p>
+                        <a href="#" class="btn btn-sm btn-outline-primary">Đọc thêm</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="news-card">
+                    <img src="https://cdn.pixabay.com/photo/2016/11/29/09/32/engineer-1868728_1280.jpg" alt="Tin tức 2" />
+                    <div class="p-3">
+                        <h5 class="fw-bold">SmartTech hợp tác LogTag Global</h5>
+                        <p class="text-muted small">
+                            SmartTech ký kết đối tác chính thức với LogTag Global để triển khai giải pháp giám sát nhiệt độ toàn diện.
+                        </p>
+                        <a href="#" class="btn btn-sm btn-outline-primary">Đọc thêm</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="news-card">
+                    <img src="https://cdn.pixabay.com/photo/2017/08/06/07/36/meeting-2593746_1280.jpg" alt="Tin tức 3" />
+                    <div class="p-3">
+                        <h5 class="fw-bold">Nâng cấp bảo mật tài khoản</h5>
+                        <p class="text-muted small">
+                            Từ tháng 10, hệ thống bổ sung tính năng đăng nhập 2 lớp (2FA) và cảnh báo bất thường theo thời gian thực.
+                        </p>
+                        <a href="#" class="btn btn-sm btn-outline-primary">Đọc thêm</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Giới thiệu -->
+    <section class="about-section py-5">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-6 mb-4 mb-lg-0">
+                    <img src="https://cdn.pixabay.com/photo/2017/06/10/07/18/business-2389231_1280.jpg"
+                         alt="SmartTech Team"
+                         class="img-fluid rounded-4 shadow" />
+                </div>
+                <div class="col-lg-6">
+                    <h3 class="fw-bold mb-3 text-primary">Về SmartTech</h3>
+                    <p class="text-muted mb-3">
+                        SmartTech là nền tảng quản lý báo giá và dữ liệu thiết bị tiên tiến, giúp doanh nghiệp vận hành hiệu quả, tiết kiệm thời gian và tăng năng suất.
+                    </p>
+                    <ul class="list-unstyled">
+                        <li>✅ Giao diện thân thiện, dễ sử dụng</li>
+                        <li>✅ Tích hợp cảnh báo và giám sát nhiệt độ LogTag</li>
+                        <li>✅ Quản lý tài khoản, báo cáo, và thiết bị toàn diện</li>
+                    </ul>
+                    <a href="#" class="btn btn-primary mt-3">Tìm hiểu thêm</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- ✅ CSS trang trí -->
+<style>
+    .hero {
+        position: relative;
+        height: 80vh;
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        overflow: hidden;
+    }
+
+    .hero-overlay {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at top right, rgba(255,255,255,0.08), transparent 60%);
+    }
+
+    .hero-logo {
+        width: 90px;
+        height: auto;
+        filter: drop-shadow(0 4px 10px rgba(0,0,0,0.2));
+    }
+
+    .news-card {
+        border-radius: 16px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+        transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+        .news-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.1);
+        }
+
+        .news-card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+
+    .about-section {
+        background: linear-gradient(180deg, #f8fafc 0%, #e0f2fe 100%);
+    }
+
+    .section-title {
+        font-weight: 700;
+        color: #1e3a8a;
+    }
+
+    @@media (max-width: 768px) {
+        .hero
+
+    {
+        height: 60vh;
+    }
+
+    .hero-content h1 {
+        font-size: 1.8rem;
+    }
+
+    }
+</style>

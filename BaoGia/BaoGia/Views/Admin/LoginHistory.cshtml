@@ -1,0 +1,211 @@
+﻿@using BaoGia.Authorization.Models;
+@model IEnumerable<LoginHistory>
+@{
+    ViewData["Title"] = "Login history";
+}
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+<style>
+    .wrap-card {
+        background: linear-gradient(145deg,#f8fafc,#eef2ff);
+        border-radius: 18px;
+        box-shadow: 0 10px 30px rgba(2,6,23,.08);
+        padding: 18px;
+    }
+
+    /* Toolbar */
+    .toolbar {
+        display: flex;
+        gap: .75rem;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+        .toolbar .title {
+            font-weight: 800;
+            margin-right: auto;
+            background: linear-gradient(90deg,#0ea5e9,#6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .toolbar .form-control, .toolbar .btn, .toolbar .form-select {
+            border-radius: 10px;
+        }
+
+    /* Vùng cuộn riêng cho bảng */
+    .table-scroll {
+        max-height: 520px; /* thanh kéo dọc */
+        overflow: auto; /* cả ngang + dọc */
+        border-radius: 14px;
+        background: rgba(255,255,255,.9);
+        backdrop-filter: blur(6px);
+        box-shadow: 0 6px 20px rgba(2,6,23,.06);
+    }
+    /* ép chiều ngang để có thanh kéo ngang khi cần */
+    .table-wide {
+        min-width: 1100px;
+    }
+
+    /* Sticky header để kéo vẫn thấy tiêu đề cột */
+    .table-sticky thead th {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: linear-gradient(90deg,#3b82f6,#8b5cf6);
+        color: #fff;
+        border: 0;
+        text-transform: uppercase;
+        font-size: .8rem;
+        letter-spacing: .2px;
+    }
+
+    .table tbody td {
+        vertical-align: middle;
+        color: #0f172a;
+    }
+
+    .table tbody tr:hover {
+        background: rgba(99,102,241,.05);
+    }
+
+    /* Badge */
+    .badge-ok {
+        background: linear-gradient(90deg,#10b981,#34d399);
+        color: #fff;
+        padding: .35rem .6rem;
+        border-radius: 999px;
+        font-weight: 600;
+    }
+
+    .badge-fail {
+        background: linear-gradient(90deg,#ef4444,#f97316);
+        color: #fff;
+        padding: .35rem .6rem;
+        border-radius: 999px;
+        font-weight: 600;
+    }
+
+    /* Custom scrollbar nhẹ */
+    .table-scroll::-webkit-scrollbar {
+        height: 10px;
+        width: 10px;
+    }
+
+    .table-scroll::-webkit-scrollbar-thumb {
+        background: rgba(99,102,241,.35);
+        border-radius: 6px;
+    }
+
+        .table-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(99,102,241,.55);
+        }
+</style>
+
+<div class="container py-4">
+    <div class="wrap-card">
+        <div class="toolbar mb-3">
+            <h2 class="title mb-0">Lịch sử đăng nhập</h2>
+
+            <div class="d-flex align-items-center gap-2">
+                <div class="text-nowrap small fw-semibold text-secondary">Lọc theo ngày:</div>
+                <input type="date" class="form-control" id="fromDate" />
+                <span class="mx-1">→</span>
+                <input type="date" class="form-control" id="toDate" />
+                <button class="btn btn-primary" id="btnFilter">Lọc</button>
+                <button class="btn btn-outline-secondary" id="btnClear">Xoá lọc</button>
+            </div>
+
+            <a class="btn btn-outline-primary ms-auto" asp-controller="Admin" asp-action="Accounts">← Quay lại</a>
+        </div>
+
+        <div class="table-scroll">
+            <table class="table table-hover align-middle table-sticky table-wide" id="logTable">
+                <thead>
+                    <tr>
+                        <th>Thời điểm</th>
+                        <th>Username</th>
+                        <th>IP</th>
+                        <th>User Agent</th>
+                        <th>Kết quả</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var x in Model)
+                    {
+                        <tr>
+                            <td data-dt="@x.LoggedInAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")">
+                                @x.LoggedInAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
+                            </td>
+                            <td><strong>@x.Username</strong></td>
+                            <td>@(string.IsNullOrWhiteSpace(x.Ip) ? "-" : x.Ip)</td>
+                            <td class="text-truncate" style="max-width:420px;">@(x.UserAgent ?? "-")</td>
+                            <td>
+                                @if (x.Success)
+                                {
+                                    <span class="badge-ok">Thành công</span>
+                                }
+                                else
+                                {
+                                    <span class="badge-fail">Thất bại</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function(){
+          const tb = document.getElementById('logTable').querySelector('tbody');
+          const fromEl = document.getElementById('fromDate');
+          const toEl   = document.getElementById('toDate');
+          const btnF   = document.getElementById('btnFilter');
+          const btnC   = document.getElementById('btnClear');
+
+          function parseCellDate(s){
+            // s dạng "yyyy-MM-dd HH:mm:ss" -> tạo Date theo local
+            // Tạo ISO tạm để tránh lệch: "yyyy-MM-ddTHH:mm:ss"
+            if(!s) return null;
+            return new Date(s.replace(' ', 'T'));
+          }
+
+          function inRange(d, dFrom, dTo){
+            if(!d) return false;
+            if(dFrom && d < dFrom) return false;
+            if(dTo){
+              // bao gồm cả ngày 'to' -> set 23:59:59
+              const to = new Date(dTo); to.setHours(23,59,59,999);
+              if(d > to) return false;
+            }
+            return true;
+          }
+
+          function filter(){
+            const f = fromEl.value ? new Date(fromEl.value) : null;
+            const t = toEl.value ? new Date(toEl.value) : null;
+
+            const rows = tb.querySelectorAll('tr');
+            rows.forEach(tr => {
+              const cell = tr.cells[0];
+              const raw  = cell?.getAttribute('data-dt') || cell?.textContent?.trim();
+              const d = parseCellDate(raw);
+              tr.style.display = inRange(d, f, t) ? '' : 'none';
+            });
+          }
+
+          function clearFilter(){
+            fromEl.value = ''; toEl.value = '';
+            const rows = tb.querySelectorAll('tr');
+            rows.forEach(tr => tr.style.display = '');
+          }
+
+          btnF.addEventListener('click', filter);
+          btnC.addEventListener('click', clearFilter);
+        })();
+    </script>
+}

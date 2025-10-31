@@ -1,0 +1,272 @@
+﻿@model BaoGia.Quote.Models.QuoteScheduler
+@{
+    ViewData["Title"] = "Đặt lịch hẹn báo giá";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    // default thời gian: +1h, hiển thị theo local
+    string dt = (Model.ScheduledAtUtc == default ? DateTime.UtcNow.AddHours(1) : Model.ScheduledAtUtc)
+                .ToLocalTime().ToString("yyyy-MM-ddTHH:mm");
+
+    // đơn giản check role tại View (server enforce trong Controller)
+    bool isAdmin = User.IsInRole("Admin");
+}
+
+<div class="container py-5 employee-dashboard fire-theme">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex align-items-center gap-2">
+            <div class="hdr-ico">
+                <i class="bi bi-calendar-plus"></i>
+            </div>
+            <h2 class="fw-bold mb-0 title-flare">Đặt lịch hẹn báo giá</h2>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-primary btn-sm ripple">
+            <i class="bi bi-arrow-left-circle me-1"></i> Quay lại
+        </a>
+    </div>
+
+    @if (TempData["Err"] != null)
+    {
+        <div class="alert alert-danger shadow-sm">@TempData["Err"]</div>
+    }
+    @if (TempData["Ok"] != null)
+    {
+        <div class="alert alert-success shadow-sm">@TempData["Ok"]</div>
+    }
+
+    <!-- Card form -->
+    <form asp-action="CreateSchedule" method="post" class="card p-4 glow-border neo-card">
+        @Html.AntiForgeryToken()
+
+        <!-- Top stats vibe -->
+        <div class="row g-3 mb-2">
+            <div class="col-md-4">
+                <div class="mini-stat">
+                    <div class="mini-ico flame-grad"><i class="bi bi-pen"></i></div>
+                    <div>
+                        <div class="mini-label">Người tạo</div>
+                        <div class="mini-value">@User.Identity?.Name</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="mini-stat">
+                    <div class="mini-ico emerald-grad"><i class="bi bi-alarm"></i></div>
+                    <div>
+                        <div class="mini-label">Nhắc trước</div>
+                        <div class="mini-value">@((Model.RemindBeforeMinutes == 0 ? 30 : Model.RemindBeforeMinutes)) phút</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="mini-stat">
+                    <div class="mini-ico amber-grad"><i class="bi bi-broadcast-pin"></i></div>
+                    <div>
+                        <div class="mini-label">Thông báo</div>
+                        <div class="mini-value">
+                            @(isAdmin ? "Employee / Tùy chọn" : "Gửi Admin")
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form fields -->
+        <div class="row g-4">
+            <div class="col-md-6">
+                <label asp-for="Title" class="form-label fw-semibold">Tiêu đề</label>
+                <input asp-for="Title" class="form-control form-neo" placeholder="Lịch hẹn báo giá" />
+            </div>
+
+            <div class="col-md-3">
+                <label asp-for="QuoteTemplate" class="form-label fw-semibold">Mẫu báo giá</label>
+                <select asp-for="QuoteTemplate" class="form-select form-neo">
+                    <option value="">Chọn mẫu...</option>
+                    <option>Default</option>
+                    <option>Sensitech</option>
+                    <option>STT</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label asp-for="QuoteCode" class="form-label fw-semibold">Mã chứng từ</label>
+                <input asp-for="QuoteCode" class="form-control form-neo" placeholder="VD: QT-2025-0012" />
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="CustomerName" class="form-label fw-semibold">Kính gửi</label>
+                <input asp-for="CustomerName" class="form-control form-neo" placeholder="Tên người nhận / Công ty" />
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="CustomerName" class="form-label fw-semibold">Tên khách hàng</label>
+                <input asp-for="CustomerName" class="form-control form-neo" placeholder="Nhập tên khách hàng..." />
+            </div>
+
+            <div class="col-md-3">
+                <label asp-for="CustomerPhone" class="form-label fw-semibold">Điện thoại</label>
+                <input asp-for="CustomerPhone" class="form-control form-neo" placeholder="SĐT liên hệ..." />
+            </div>
+
+            <div class="col-md-3">
+                <label asp-for="CustomerEmail" class="form-label fw-semibold">Email</label>
+                <input asp-for="CustomerEmail" type="email" class="form-control form-neo" placeholder="example@domain.com" />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Thời gian hẹn</label>
+                <input type="datetime-local" class="form-control form-neo" name="ScheduledAtUtc" value="@dt" />
+                <small class="text-muted">Hệ thống sẽ tự quy đổi về UTC.</small>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="RemindBeforeMinutes" class="form-label fw-semibold">Nhắc trước (phút)</label>
+                <input asp-for="RemindBeforeMinutes" type="number" class="form-control form-neo" min="0" />
+            </div>
+
+            <div class="col-12">
+                <label asp-for="LocationOrLink" class="form-label fw-semibold">Địa điểm hoặc link</label>
+                <input asp-for="LocationOrLink" class="form-control form-neo" placeholder="Địa chỉ hoặc link họp..." />
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Note" class="form-label fw-semibold">Ghi chú</label>
+                <textarea asp-for="Note" rows="3" class="form-control form-neo" placeholder="Nhập nội dung ghi chú..."></textarea>
+            </div>
+
+            @* Khu “giao cho / thông báo cho” *@
+            @if (isAdmin)
+            {
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Giao cho (username)</label>
+                    <input asp-for="ForUser" class="form-control form-neo" placeholder="vd: employee01" />
+                    <small class="text-muted">Để trống nếu là lịch chung.</small>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ForRole" class="form-label fw-semibold">Thông báo cho</label>
+                    <select asp-for="ForRole" class="form-select form-neo">
+                        <option value="">(Tất cả)</option>
+                        <option>Employee</option>
+                        <option>Admin</option>
+                    </select>
+                    <small class="text-muted">Mặc định Employee.</small>
+                </div>
+            }
+            else
+            {
+                <!-- Employee: ẩn, controller sẽ tự set ForUser = chính mình, ForRole = Admin -->
+                <input type="hidden" asp-for="ForUser" />
+                <input type="hidden" asp-for="ForRole" />
+            }
+        </div>
+
+        <!-- Actions -->
+        <div class="d-flex gap-3 mt-4">
+            <button type="submit" class="btn btn-primary btn-pill ripple">
+                <i class="bi bi-check2-circle me-1"></i> Tạo lịch hẹn
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-pill ripple">
+                <i class="bi bi-x-circle me-1"></i> Hủy
+            </a>
+        </div>
+    </form>
+
+    <div class="text-muted small text-center mt-4">
+        © @DateTime.Now.Year SmartTech Quotation Suite
+    </div>
+</div>
+
+<!-- Scoped styles -->
+<style>
+    .neo-card {
+        background: var(--glass);
+        border-radius: 20px;
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+    }
+
+    .hdr-ico {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg,#3b82f6,#a855f7);
+        color: #fff;
+        font-size: 1.1rem;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+    }
+
+    .mini-stat {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--glass);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 10px 12px;
+        box-shadow: var(--shadow);
+    }
+
+    .mini-ico {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.25)
+    }
+
+    .flame-grad {
+        background: linear-gradient(135deg,#f97316,#ef4444);
+    }
+
+    .emerald-grad {
+        background: linear-gradient(135deg,#10b981,#22c55e);
+    }
+
+    .amber-grad {
+        background: linear-gradient(135deg,#f59e0b,#f97316);
+    }
+
+    .mini-label {
+        font-size: .85rem;
+        color: var(--muted);
+    }
+
+    .mini-value {
+        font-weight: 800;
+        color: var(--ink);
+        line-height: 1.1;
+    }
+
+    .form-neo {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: .6rem .8rem;
+        box-shadow: 0 6px 16px rgba(25,35,80,.06) inset;
+        transition: box-shadow .2s ease, border-color .2s ease;
+    }
+
+        .form-neo:focus {
+            border-color: #cfe0ff;
+            box-shadow: 0 0 0 3px rgba(59,130,246,.12), 0 6px 16px rgba(25,35,80,.06) inset;
+        }
+</style>
+
+@section Scripts {
+    <script>
+        // Ripple effect click
+        document.addEventListener('pointerdown', e => {
+            const btn = e.target.closest('.ripple'); if (!btn) return;
+            const rect = btn.getBoundingClientRect();
+            btn.style.setProperty('--x', `${e.clientX - rect.left}px`);
+            btn.style.setProperty('--y', `${e.clientY - rect.top}px`);
+        });
+    </script>
+}

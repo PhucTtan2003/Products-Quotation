@@ -1,0 +1,607 @@
+﻿@using BaoGia.Quote.Models
+@model BaoGia.Quote.Models.Quote
+@{
+    Layout = null;
+
+    var baseUrl = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    var logoUrl = $"{baseUrl}/Pictures/logo.png";
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+
+    var items = Model?.Items ?? new List<QuoteItem>();
+
+    decimal Sub(decimal price, int qty) => price * qty;
+
+    // 👉 NEW: tính tổng từng dòng có Discount (%)
+    decimal LineTotalWithDiscount(QuoteItem it)
+    {
+        var sub = Sub(it.UnitPrice, it.Quantity);
+        var afterDisc = sub * (1 - (it.DiscountPercent / 100m));
+        var taxAmt = afterDisc * (it.TaxRate / 100m);
+        return afterDisc + taxAmt;
+    }
+
+    var grandTotal = items.Sum(i => LineTotalWithDiscount(i));
+
+    string ZS(string? s, string dash = "—") => string.IsNullOrWhiteSpace(s) ? dash : s!;
+    string DT(DateTime d) => d.ToString("dd.MM.yy");
+
+    var qDate = (Model?.QuoteDate == default ? DateTime.Now : Model!.QuoteDate);
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Bảng báo giá</title>
+
+    <style>
+        :root {
+            --blue: #1f4ea7;
+            --blue-2: #2a5ec8;
+            --border: #2a5ec8;
+            --muted: #576375;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Times New Roman" !important;
+            font-size: 18px;
+            color: #000;
+            letter-spacing: .15px;
+            word-spacing: .25px;
+        }
+
+        @@page {
+            size: A4;
+            margin: 12mm 10mm 16mm 10mm;
+        }
+
+        .container {
+            padding: 8px;
+        }
+
+        .headtbl {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+            .headtbl td {
+                vertical-align: top;
+            }
+
+        .logo-cell {
+            width: 115px;
+        }
+
+        .logo {
+            width: 108px;
+            height: auto;
+            object-fit: contain;
+        }
+
+        .comp {
+            text-align: center;
+            line-height: 1.35;
+        }
+
+            .comp .name {
+                color: #1f4ea7;
+                font-weight: 700;
+                font-size: 18px;
+                letter-spacing: .2px;
+            }
+
+            .comp .line {
+                font-size: 12px;
+                color: #000;
+            }
+
+        .thin-hr {
+            border: 0;
+            border-top: 2px solid #000;
+            margin: 6px 0 10px;
+        }
+
+        .top-meta {
+            width: 100%;
+            margin: 2px 0 8px;
+        }
+
+            .top-meta td {
+                vertical-align: top;
+            }
+
+        .title {
+            text-align: center;
+            font-weight: 700;
+            font-size: 25px;
+            letter-spacing: .3px;
+        }
+
+            .title small {
+                font-weight: 500;
+                font-size: 14px;
+            }
+
+        .af-right {
+            text-align: right;
+            white-space: nowrap;
+            font-size: 18px;
+        }
+
+            .af-right div {
+                margin: 2px 0;
+            }
+
+        .kinguoi {
+            margin: 12px 0 16px;
+            line-height: 1.7;
+            font-family: 'Times New Roman';
+        }
+
+            .kinguoi .label {
+                font-family: "Times New Roman";
+                margin-left: 35px;
+                font-weight: 1000;
+                font-size: 20px;
+                color: #000 !important;
+            }
+
+            .kinguoi .name {
+                color: #c00000 !important;
+                font-weight: 900;
+                text-transform: uppercase;
+                font-size: 18px;
+                letter-spacing: .15px;
+                word-spacing: .25px;
+                display: inline-block;
+                margin-left: .01px;
+            }
+
+            .kinguoi .muted {
+                font-family: "Times New Roman";
+                color: #000 !important;
+                font-weight: 500;
+                font-size: 17px;
+                margin-left: 35px;
+                display: block;
+            }
+
+        /* ===== Bảng hàng hóa (giữ nguyên khung, chỉ tối ưu co theo nội dung) ===== */
+        .goodtbl {
+            background: #fff;
+            width: 100%;
+            border-collapse: collapse; /* giữ đường viền liền */
+            table-layout: auto; /* 🔑 cho phép cột co theo nội dung */
+        }
+
+            .goodtbl th {
+                background: #96b4b6;
+                color: #000;
+                border: 1px solid #000; /* GIỮ KHUNG */
+                padding: 6px;
+                text-align: center;
+            }
+
+            .goodtbl td {
+                border: 1px solid #000; /* GIỮ KHUNG */
+                padding: 6px;
+                vertical-align: middle;
+                text-align: center;
+                white-space: nowrap; /* mặc định: ô ngắn không xuống dòng */
+            }
+
+                /* Cho phép mô tả dài xuống dòng để không kéo dãn bảng */
+                .goodtbl .col-desc,
+                .goodtbl th:nth-child(2),
+                .goodtbl td:nth-child(2) {
+                    white-space: normal;
+                    text-align: center;
+                    word-break: break-word;
+                }
+
+            /* Các cột ngắn tự co nhỏ tối đa (không ép % cố định) */
+            .goodtbl .col-stt,
+            .goodtbl .col-qty,
+            .goodtbl .col-tax,
+            .goodtbl .col-disc {
+                width: 1%;
+            }
+
+            .goodtbl .col-code {
+                width: 1%;
+            }
+            /* mã hàng thường ngắn */
+            .goodtbl .col-price,
+            .goodtbl .col-total {
+                text-align: right;
+            }
+
+        /* Khi in PDF (wkhtmltopdf/Rotativa) – giữ khung, co chữ gọn */
+        @@media print {
+            .goodtbl {
+                font-size: 12px;
+            }
+
+                .goodtbl th, .goodtbl td {
+                    padding: 4px 6px;
+                }
+        }
+
+        /* ✅ sửa lại canh phải chuẩn */
+        .wrap {
+            word-break: break-word;
+            white-space: normal;
+        }
+
+        .note {
+            font-size: 15px;
+            color: #000;
+            margin-top: 4px;
+            text-align: left;
+        }
+
+        .item-note {
+            font-size: 11px;
+            color: #333;
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        .sum-row td {
+            font-weight: 700;
+            background: #96b4b6;
+            border: 1px solid black;
+        }
+
+        .section-title {
+            font-weight: 700;
+            color: #000;
+            margin: 10px 0 4px;
+        }
+
+        .bullet {
+            margin: 0 0 2px 16px;
+            padding: 0;
+        }
+
+            .bullet li {
+                margin: 2px 0;
+            }
+
+        .sig-tbl {
+            width: 100%;
+            margin-top: 10px !important;
+            border-collapse: collapse;
+        }
+
+            .sig-tbl td {
+                vertical-align: top;
+                text-align: center;
+                width: 50%;
+                padding-top: 0;
+                height: 120px;
+            }
+
+        .sig-title {
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 15px;
+            margin-bottom: 4px;
+        }
+
+        .sig-hint {
+            font-size: 14px;
+            color: #333;
+            margin-top: 2px;
+        }
+
+        .sig-sign-space {
+            height: 100px;
+        }
+
+        .sig-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #000;
+            margin-top: 4px;
+            text-align: center;
+            text-transform: capitalize;
+        }
+
+        .slogan {
+            margin-top: 18px;
+            text-align: center;
+            color: #1e40af;
+            font-weight: 600;
+            font-size: 13.5px;
+            letter-spacing: .5px;
+        }
+
+        .name {
+            font-family: "Times New Roman", serif;
+            font-size: 20px;
+            font-weight: 800;
+            text-align: center;
+            letter-spacing: .5px;
+        }
+
+            .name .blue {
+                color: blue;
+            }
+
+            .name .red {
+                color: red;
+            }
+
+        .slogan {
+            font-family: "Times New Roman", serif;
+            font-size: 16px;
+            font-weight: 700;
+            text-align: center;
+            letter-spacing: .4px;
+            margin-top: 4px;
+        }
+
+            .slogan .red {
+                color: #d40000;
+            }
+
+            .slogan .blue {
+                color: #0046ad;
+            }
+
+        .lead {
+            text-align: justify;
+            text-justify: inter-word;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- ===== HEADER ===== -->
+        <table class="headtbl">
+            <tr>
+                <td class="logo-cell">
+                    <img src="@logoUrl" class="logo" alt="Logo" />
+                </td>
+                <td class="comp">
+                    <div class="name">
+                        <span class="blue">CÔNG TY TNHH THƯƠNG MẠI &amp;</span>
+                        <span class="red"> CÔNG NGHỆ THÔNG MINH</span>
+                    </div>
+                    <div class="line">Showroom: 170/7B Đường Hoàng Văn Thụ, Phường Đức Nhuận, HCMC, Viet Nam</div>
+                    <div class="line">Tel: 028 7300 3603 – 1900 633 603 &nbsp;&nbsp; Fax: (+84.28) 3990 0677</div>
+                    <div class="line">Hà Nội Office: Tòa nhà UDIC Riverside 1, số 122 Vũ Trụy, P. Phương Vinh Tuy, Q. Hai Bà Trưng, TP. Hà Nội</div>
+                    <div class="line">Hotline: 0938809712 / 1900 633 603 ext: 587 &nbsp;&nbsp; Email: <span style="color:#1f4ea7;font-weight:700">sales@smartechco.com.vn</span></div>
+                    <div class="line">Website: <span style="color:#1f4ea7;font-weight:700">www.smartechco.com.vn</span> • <span style="color:#1f4ea7;font-weight:700">www.dataloggervn.com</span> • <span style="color:#1f4ea7;font-weight:700">www.congnghethongminh.com.vn</span></div>
+                </td>
+            </tr>
+        </table>
+        <hr class="thin-hr" />
+
+        <!-- ===== TITLE + Ngày/Số ===== -->
+        <table class="top-meta">
+            <tr>
+                <td style="width:33%"></td>
+                <td class="title" style="font-weight: bold; padding-top: 70px;">
+                    BẢNG BÁO GIÁ
+                </td>
+                <td class="af-right" style="width:33%">
+                    <div>Ngày: @qDate.ToString("dd/MM/yyyy")</div>
+                    <div>Số: @ZS(Model?.QuoteCode, "—")</div>
+                </td>
+            </tr>
+        </table>
+
+        <!-- ===== KÍNH GỬI ===== -->
+        <div class="kinguoi">
+            <span class="label">Kính gửi:</span>
+            <span class="name">@ZS(Model?.ReceiverName)</span><br />
+            <span class="muted">
+                Địa chỉ: @ZS(Model?.ReceiverAddress, "—")<br />
+                Attn: @ZS(Model?.ReceiverAttention, "—")
+            </span>
+            <span class="muted">
+                SĐT:
+                @(
+                    string.IsNullOrWhiteSpace(Model?.ReceiverPhone)
+                    ? ZS(Model?.ReceiverContactPhone, "—")
+                    : ZS(Model?.ReceiverPhone, "—")
+                    )
+            </span>
+            <span class="muted">Email: @ZS(Model?.ReceiverEmail, "—")</span>
+        </div>
+
+        <!-- ===== INTRO ===== -->
+        <div class="lead">
+            Công ty TNHH Thương Mại &amp; Công Nghệ Thông Minh ( <b style="color:red">SMART</b><b style="color:blue">TECH</b> ) trân trọng gửi đến Quý Công ty bảng báo giá
+            cung cấp các loại nhiệt kế tự ghi kỹ thuật số và thiết bị đo (Đây là loại nhiệt kế đáp ứng tốt yêu cầu cho việc
+            theo dõi giám sát sản xuất, phòng thí nghiệm, kho chứa và quầy trưng bày, sữa, Dược phẩm, thực phẩm, hàng thủy hải sản đông lạnh,
+            rau quả tươi, XNK và vận tải hàng hóa,...). Chi tiết như sau:
+        </div>
+
+        <div class="section-title">I) HÀNG HÓA, GIÁ CẢ</div>
+
+        <!-- ===== BẢNG HÀNG ===== -->
+        <table class="goodtbl">
+            <!-- ========== BẢNG SẢN PHẨM ========== -->
+            <colgroup>
+                <col class="col-stt" />       <!-- STT -->
+                <col class="col-desc" />      <!-- MÔ TẢ -->
+                <col class="col-code" />      <!-- MÃ HÀNG -->
+                <col class="col-qty" />       <!-- SL -->
+                <col class="col-price" />     <!-- ĐƠN GIÁ -->
+                <col class="col-tax" />       <!-- THUẾ -->
+                <col class="col-disc" />      <!-- CHIẾT KHẤU -->
+                <col class="col-total" />     <!-- THÀNH TIỀN -->
+            </colgroup>
+
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>MÔ TẢ</th>
+                    <th>MÃ HÀNG</th>
+                    <th>SL</th>
+                    <th>ĐƠN GIÁ (VND)</th>
+                    <th>THUẾ</th>
+                    <th>Chiết<br />Khấu</th>
+                    <th>THÀNH TIỀN<br />(ĐÃ CÓ VAT)</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @if (items.Count == 0)
+                {
+                    <tr>
+                        <td class="center">1</td>
+                        <td class="wrap">—</td>
+                        <td class="center">—</td>
+                        <td class="center">0</td>
+                        <td class="right">0</td>
+                        <td class="center">0%</td>
+                        <td class="center">0%</td>
+                        <td class="right">0</td>
+                    </tr>
+                }
+                else
+                {
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        var it = items[i];
+                        var line = LineTotalWithDiscount(it);
+                        <tr>
+                            <td class="center">@(@i + 1)</td>
+                            <td class="wrap" style="text-align:left">
+                                <div style="font-weight:700;">@ZS(it.Description)</div>
+
+                                @* ✅ Mô tả từ Catalog *@
+                                @if (!string.IsNullOrWhiteSpace(it.CatalogDesc))
+                                {
+                                    <div class="note">
+                                        @Html.Raw((it.CatalogDesc ?? "").Replace("\r\n", "<br/>").Replace("\n", "<br/>"))
+                                    </div>
+                                }
+
+                                @if (!string.IsNullOrWhiteSpace(it.Model))
+                                {
+                                    <div class="note"><b>Model:</b> @it.Model</div>
+                                }
+
+                                @* Ghi chú dòng (nếu có) *@
+                                @if (!string.IsNullOrWhiteSpace(it.ItemNote))
+                                {
+                                    <div class="item-note"><b>Ghi chú:</b> @it.ItemNote</div>
+                                }
+                            </td>
+                            <td class="center">@ZS(it.Model)</td>
+                            <td class="center">@it.Quantity</td>
+                            <td class="right">@it.UnitPrice.ToString("N0", vn)</td>
+                            <td class="center">@it.TaxRate%</td>
+                            <td class="center">@((it.DiscountPercent).ToString("0.##"))%</td> <!-- NEW -->
+                            <td class="right">@line.ToString("N0", vn)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+            <tfoot>
+                <tr class="sum-row">
+                    <td colspan="7" class="right">TỔNG THANH TOÁN</td>
+                    <td class="right" style="text-align:center">@grandTotal.ToString("N0", vn)</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- ===== LƯU Ý ===== -->
+        <div class="section-title">Lưu ý:</div>
+        @if (!string.IsNullOrWhiteSpace(Model?.Note))
+        {
+            <ul class="bullet">
+                @foreach (var line in Model.Note.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    <li>@line</li>
+                }
+            </ul>
+        }
+        else
+        {
+            <ul class="bullet">
+                <li>Hàng mới 100%, nhập khẩu chính hãng và phân phối bởi <b style="color:red">SMART</b><b style="color:blue">TECH</b>.</li>
+            </ul>
+        }
+
+        <!-- ===== II) THANH TOÁN ===== -->
+        <div class="section-title">II) PHƯƠNG THỨC &amp; ĐIỀU KIỆN THANH TOÁN:</div>
+        <ul class="bullet">
+            <li>Thanh toán bằng tiền mặt hoặc chuyển khoản theo thoả thuận ngay khi xác nhận đặt hàng.</li>
+            <li style="font-weight:bold">
+                <b>Số tài khoản:</b>  141214851009637.
+                <b>Tại ngân hàng TMCP XNK Việt Nam- CN Nam Sài Gòn – PGD Phú Mỹ, TPHCM</b>
+            </li>
+            <li style="font-weight:bold"><b>Đơn vị thụ hưởng:</b> <b style="color:red">CÔNG TY TNHH THƯƠNG MẠI &amp; CÔNG NGHỆ THÔNG MINH</b></li>
+        </ul>
+
+        <!-- ===== III) GIAO HÀNG ===== -->
+        <div class="section-title">III) THỜI GIAN GIAO HÀNG:</div>
+        <ul class="bullet">
+            <li>Tại thời điểm báo giá hàng có sẵn - nếu thời gian gửi PO trễ hơn công ty sẽ cập nhật lại tình trạng hàng tại thời điểm gửi PO.</li>
+            <li>Giao hàng miễn phí trên toàn quốc sau khi có xác nhận đặt hàng và chuyển tiền</li>
+            <li>Có kỹ sư hướng dẫn sử dụng và cài đặt tại Văn Phòng Quý Công ty hoặc hỗ trợ cài đặt từ xa khi có yêu cầu.</li>
+        </ul>
+
+        <!-- ===== IV) BẢO HÀNH ===== -->
+        <div class="section-title">IV) THỜI GIAN BẢO HÀNH:</div>
+        <ul class="bullet">
+            <li>
+                Chính hãng @Model.WarrantyMonths tháng kể từ ngày nhận hàng@(
+                Model.BonusWarrantyMonths.HasValue && Model.BonusWarrantyMonths.Value > 0
+                ? $"; tặng thêm {Model.BonusWarrantyMonths.Value} tháng."
+                : "."
+                )
+            </li>
+        </ul>
+
+        <!-- ===== V) HIỆU LỰC ===== -->
+        <div class="section-title">V) HIỆU LỰC CỦA BẢNG CHÀO GIÁ:</div>
+        <ul class="bullet">
+            <li>@Model.ValidityValue @Model.ValidityUnit kể từ ngày chào giá.</li>
+        </ul>
+
+        <div style="margin-top:10px;">Trân trọng,</div>
+
+        <!-- ===== CHỮ KÝ ===== -->
+        <table class="sig-tbl">
+            <tr>
+                <td>
+                    <div class="sig-title">
+                        ĐẠI DIỆN CÔNG TY
+                        <span style="color:red">SMART</span><span style="color:blue">TECH</span>
+                    </div>
+                    <div class="sig-hint">Người báo giá</div>
+                    <div class="sig-sign-space"></div>
+                    <div class="sig-name">
+                        <strong>@ZS(Model?.SenderRepresentative, "—")</strong>
+                    </div>
+                </td>
+                <td>
+                    <div class="sig-title">Xác nhận đặt hàng</div>
+                    <div class="sig-hint">(Ký và đóng dấu)</div>
+                </td>
+            </tr>
+        </table>
+
+        <div class="slogan">
+            <span class="red">CÔNG NGHỆ THÔNG MINH</span> –
+            <span class="blue">DỊCH VỤ CHUYÊN NGHIỆP – ĐỐI TÁC TIN CẬY</span>
+        </div>
+    </div>
+</body>
+</html>

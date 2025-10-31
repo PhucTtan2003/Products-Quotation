@@ -1,0 +1,766 @@
+﻿@model BaoGia.Employee.Models.EmployeeHomeVm
+@{
+    ViewData["Title"] = "Employee Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var scheduleCount = Model?.MySchedules?.Count ?? 0;
+    var notiCount = Model?.RecentNotifications?.Count ?? 0;
+}
+
+<div class="container py-5 employee-dashboard fire-theme">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0 title-flare">
+            <i class="bi bi-speedometer2 me-2"></i> Bảng điều khiển nhân viên
+        </h2>
+        <span class="text-muted small">Cập nhật lúc: @DateTime.Now.ToString("HH:mm:ss dd/MM/yyyy")</span>
+    </div>
+
+    @if (TempData["Ok"] != null)
+    {
+        <div class="alert alert-success shadow-sm">@TempData["Ok"]</div>
+    }
+    @if (TempData["Err"] != null)
+    {
+        <div class="alert alert-danger shadow-sm">@TempData["Err"]</div>
+    }
+
+    <!-- ===== Stats “bùng cháy” với counter ===== -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card flame glow-border">
+                <div class="icon-box flame-grad"><i class="bi bi-person-circle"></i></div>
+                <div>
+                    <div class="label">Tài khoản</div>
+                    <div class="value">@(!string.IsNullOrWhiteSpace(Model?.UserName) ? Model.UserName : (User.Identity?.Name ?? "—"))</div>
+                </div>
+                <span class="spark"></span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card emerald glow-border">
+                <div class="icon-box emerald-grad"><i class="bi bi-check2-circle"></i></div>
+                <div>
+                    <div class="label">Trạng thái</div>
+                    <div class="value text-success">Hoạt động</div>
+                </div>
+                <span class="spark"></span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card amber glow-border">
+                <div class="icon-box amber-grad"><i class="bi bi-file-earmark-text"></i></div>
+                <div>
+                    <div class="label">Báo giá gần đây</div>
+                    <!-- Dùng counter từ số lịch hẹn của tôi (hoặc sửa thành số báo giá nếu bạn có dữ liệu) -->
+                    <div class="value"><span class="odometer" data-target="@scheduleCount">0</span></div>
+                </div>
+                <span class="spark"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Quick Links (liên kết chức năng thật) ===== -->
+    <div class="quick-links mb-5">
+        <div class="ql-title">
+            <i class="bi bi-stars me-2 text-warning"></i> Lối tắt thao tác
+            <small class="text-muted ms-2">(Phím tắt: G – tạo báo giá, L – lịch sử đăng nhập)</small>
+        </div>
+
+        <!-- grid tự co giãn -->
+        <div class="ql-grid">
+            <a class="ql-item ripple" asp-controller="Quote" asp-action="Create">
+                <span class="ql-ico"><i class="bi bi-plus-circle-fill"></i></span>
+                <div class="ql-text"><strong>Tạo báo giá</strong><small>Khởi tạo nhanh</small></div>
+            </a>
+
+            <a class="ql-item ripple" asp-controller="ProductCatalog" asp-action="Index">
+                <span class="ql-ico"><i class="bi bi-box-seam"></i></span>
+                <div class="ql-text"><strong>Danh mục thiết bị</strong><small>Model & giá</small></div>
+            </a>
+
+            <!-- Thêm 2 lối tắt lịch hẹn báo giá -->
+            <a class="ql-item ripple" asp-controller="Employee" asp-action="CreateSchedule">
+                <span class="ql-ico"><i class="bi bi-calendar-plus"></i></span>
+                <div class="ql-text"><strong>Đặt lịch hẹn</strong><small>Báo giá / gặp khách</small></div>
+            </a>
+
+            <a class="ql-item ripple" asp-controller="Employee" asp-action="MySchedules">
+                <span class="ql-ico"><i class="bi bi-calendar3"></i></span>
+                <div class="ql-text"><strong>Lịch của tôi</strong><small>@scheduleCount lịch gần đây</small></div>
+            </a>
+        </div>
+    </div>
+
+
+    <!-- ===== CTA ===== -->
+    <div class="cta-card mb-4 glow-border">
+        <div class="cta-inner">
+            <div class="cta-title">
+                <i class="bi bi-lightning-charge me-2"></i> Tác vụ nhanh
+                <small class="text-muted ms-2" style="color:black;">Dành cho nhân viên</small>
+            </div>
+            <div class="cta-actions">
+                <a class="btn btn-pill btn-primary-neo ripple" asp-controller="Quote" asp-action="Create">
+                    <i class="bi bi-plus-circle me-2"></i> Tạo báo giá
+                </a>
+                <a class="btn btn-pill btn-outline-neo ripple" asp-controller="Quote" asp-action="Index">
+                    <i class="bi bi-files me-2"></i> Xem báo giá
+                </a>
+                <a class="btn btn-pill btn-outline-neo ripple" asp-controller="Employee" asp-action="LoginHistory">
+                    <i class="bi bi-clock-history me-2"></i> Lịch sử đăng nhập
+                </a>
+                <!-- Nút đặt lịch nhanh -->
+                <a class="btn btn-pill btn-outline-neo ripple" asp-controller="Employee" asp-action="CreateSchedule">
+                    <i class="bi bi-calendar-plus me-2"></i> Đặt lịch hẹn
+                </a>
+            </div>
+        </div>
+        <span class="glow"></span>
+    </div>
+
+    <!-- ===== Chart ===== -->
+    <div class="chart-card mb-5 glow-border">
+        <div class="chart-header">
+            <i class="bi bi-graph-up-arrow me-2"></i>
+            <span class="fw-semibold">Hiệu suất cá nhân (demo)</span>
+        </div>
+        <canvas id="empChart" height="110"></canvas>
+    </div>
+
+    <!-- ===== Feature boxes ===== -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="feature-box">
+                <i class="bi bi-journal-check text-success"></i>
+                <h6 class="fw-semibold mt-3">Công việc hôm nay</h6>
+                <p class="text-muted small mb-3">Danh sách nhiệm vụ đã giao trong ngày.</p>
+                <a class="btn btn-outline-success btn-sm ripple" asp-controller="Task" asp-action="Today">Xem chi tiết</a>
+                <span class="spark-mini"></span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="feature-box">
+                <i class="bi bi-bell text-warning"></i>
+                <h6 class="fw-semibold mt-3">Thông báo</h6>
+                <p class="text-muted small mb-3">Cập nhật, nhắc việc và cảnh báo quan trọng.</p>
+                <a class="btn btn-outline-warning btn-sm ripple" asp-controller="Notification" asp-action="Index">Mở thông báo</a>
+                <span class="spark-mini"></span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="feature-box">
+                <i class="bi bi-life-preserver text-info"></i>
+                <h6 class="fw-semibold mt-3">Hỗ trợ</h6>
+                <p class="text-muted small mb-3">Tài liệu hướng dẫn & trung tâm trợ giúp.</p>
+                <a class="btn btn-outline-info btn-sm ripple" asp-controller="Help" asp-action="Docs">Tài liệu</a>
+                <span class="spark-mini"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Timeline nhẹ + lịch sắp tới/ thông báo gần đây ===== -->
+    <div class="card section-card mb-4">
+        <div class="card-header bg-white border-0 fw-semibold">
+            <i class="bi bi-list-check me-2 text-secondary"></i> Công việc gần đây
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="min-width:160px">Thời gian</th>
+                        <th>Nội dung</th>
+                        <th>Trạng thái</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody class="timeline">
+                    <!-- Demo cũ của bạn vẫn giữ -->
+                    <tr>
+                        <td><span class="dot"></span> 09:10 08/10</td>
+                        <td>Tạo báo giá khách hàng A</td>
+                        <td><span class="badge bg-success-subtle text-success border">Hoàn tất</span></td>
+                        <td>Gửi email xác nhận</td>
+                    </tr>
+                    <tr>
+                        <td><span class="dot"></span> 08:40 08/10</td>
+                        <td>Cập nhật thông tin thiết bị</td>
+                        <td><span class="badge bg-warning-subtle text-warning border">Đang làm</span></td>
+                        <td>Chờ kiểm tra lại</td>
+                    </tr>
+                    <tr>
+                        <td><span class="dot"></span> 08:05 08/10</td>
+                        <td>Đồng bộ dữ liệu</td>
+                        <td><span class="badge bg-info-subtle text-info border">Cron</span></td>
+                        <td>Tự động hệ thống</td>
+                    </tr>
+
+                    <!-- Phần động: các lịch sắp tới của tôi -->
+                    @if ((Model?.MySchedules?.Any() ?? false))
+                    {
+                        foreach (var s in Model.MySchedules.Take(5))
+                        {
+                            <tr>
+                                <td><span class="dot"></span> @s.ScheduledAtUtc.ToLocalTime().ToString("HH:mm dd/MM")</td>
+                                <td>
+                                    <strong>@s.Title</strong><br />
+                                    Khách: @(string.IsNullOrWhiteSpace(s.CustomerName) ? s.CustomerId : s.CustomerName)
+                                </td>
+                                <td>
+                                    <span class="badge @(s.Executed ? "bg-success-subtle text-success border" : "bg-warning-subtle text-warning border")">
+                                        @(s.Executed ? "Đã nhắc/đến giờ" : "Sắp tới")
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(s.MeetingChannel))
+                                    {
+                                        <span>Kênh: @s.MeetingChannel</span>
+
+                                        <br />
+                                    }
+                                    @s.Note
+                                </td>
+                            </tr>
+                        }
+                    }
+
+                    <!-- Phần động:  thông báo gần đây -->
+                    @if ((Model?.RecentNotifications?.Any() ?? false))
+                    {
+                        foreach (var n in Model.RecentNotifications.Take(5))
+                        {
+                            <tr>
+                                <td><span class="dot"></span> @n.CreatedAt.ToLocalTime().ToString("HH:mm dd/MM")</td>
+                                <td><strong>@n.Title</strong></td>
+                                <td><span class="badge bg-info-subtle text-info border">Thông báo</span></td>
+                                <td style="white-space:pre-line">@n.Message</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="text-muted small text-center mt-4">
+        © @DateTime.Now.Year SmartTech Quotation Suite
+    </div>
+</div>
+
+<style>
+    /* ======= GIỮ NGUYÊN CSS CỦA BẠN ======= */
+    :root {
+        --bg-1: #f6f9ff;
+        --bg-2: #eef4ff;
+        --ink: #0f172a;
+        --muted: #6b7280;
+        --brand: #2563eb;
+        --brand-2: #8b5cf6;
+        --emerald: #10b981;
+        --amber: #f59e0b;
+        --glass: rgba(255,255,255,.86);
+        --line: #e6eefc;
+        --shadow: 0 12px 30px rgba(25,35,80,.12);
+    }
+
+    body {
+        background: radial-gradient(1200px 500px at 15% -10%,#dbeafe 0%,transparent 60%), radial-gradient(900px 400px at 100% 0%,#fae8ff 0%,transparent 60%), linear-gradient(180deg,var(--bg-1),var(--bg-2));
+        font-family: "Segoe UI", Roboto, sans-serif;
+    }
+
+    .employee-dashboard {
+        max-width: 1200px
+    }
+
+    .title-flare {
+        color: var(--ink);
+        position: relative;
+        display: flex;
+        align-items: center
+    }
+
+        .title-flare:after {
+            content: "";
+            position: absolute;
+            left: -8px;
+            right: -8px;
+            bottom: -6px;
+            height: 6px;
+            background: linear-gradient(90deg,#3b82f6,transparent 25%,transparent 75%,#a855f7);
+            filter: blur(6px);
+            opacity: .35;
+            pointer-events: none
+        }
+
+    .stat-card, .cta-card, .chart-card, .section-card, .feature-box, .ql-item {
+        background: var(--glass);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+        position: relative;
+        overflow: hidden
+    }
+
+        .stat-card:hover, .cta-card:hover, .chart-card:hover, .section-card:hover, .feature-box:hover, .ql-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 16px 36px rgba(25,35,80,.16);
+            border-color: #cfe0ff
+        }
+
+    .glow-border {
+        --gb: linear-gradient(135deg,#3b82f6,#a855f7);
+        position: relative
+    }
+
+        .glow-border:before {
+            content: "";
+            position: absolute;
+            inset: -1px;
+            border-radius: 18px;
+            padding: 1px;
+            background: var(--gb);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: .35;
+            pointer-events: none
+        }
+
+    .stat-card {
+        display: flex;
+        align-items: center;
+        padding: 20px;
+        gap: 16px
+    }
+
+    .icon-box {
+        width: 60px;
+        height: 60px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 1.6rem;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.2)
+    }
+
+    .flame-grad {
+        background: linear-gradient(135deg,#3b82f6,#a855f7)
+    }
+
+    .emerald-grad {
+        background: linear-gradient(135deg,#34d399,#059669)
+    }
+
+    .amber-grad {
+        background: linear-gradient(135deg,#f59e0b,#f97316)
+    }
+
+    .label {
+        font-size: .9rem;
+        color: var(--muted)
+    }
+
+    .value {
+        font-weight: 800;
+        color: var(--ink);
+        font-size: 1.7rem
+    }
+
+    .quick-links .ql-title {
+        font-weight: 800;
+        color: #1b3b7a;
+        margin-bottom: 10px
+    }
+
+    .ql-item {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 14px 16px;
+        text-decoration: none;
+        color: inherit
+    }
+
+        .ql-item i {
+            font-size: 1.6rem;
+            color: #3b82f6
+        }
+
+    .ql-text strong {
+        display: block
+    }
+
+    .ql-text small {
+        color: var(--muted)
+    }
+
+    .cta-card {
+        color: black;
+        padding: 22px;
+        background: linear-gradient(183deg, #c9383859 0%, #5b83df 100%);
+    }
+
+    .cta-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap
+    }
+
+    .cta-title {
+        font-weight: 800;
+        color: black;
+        display: flex;
+        align-items: center
+    }
+
+    .cta-actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap
+    }
+
+    .btn-pill {
+        border-radius: 999px !important;
+        padding: 10px 18px;
+        font-weight: 700;
+        position: relative;
+        overflow: hidden
+    }
+
+    .btn-primary-neo {
+        color: #fff;
+        background: linear-gradient(90deg,#3b82f6,#2563eb);
+        border: none;
+        box-shadow: 0 10px 20px rgba(37,99,235,.25), inset 0 0 0 1px rgba(255,255,255,.18)
+    }
+
+        .btn-primary-neo:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.02)
+        }
+
+    .btn-outline-neo {
+        background: #fff;
+        color: #2563eb;
+        border: 1px solid rgba(37,99,235,.35)
+    }
+
+        .btn-outline-neo:hover {
+            transform: translateY(-1px);
+            background: rgba(37,99,235,.06)
+        }
+
+    .chart-card {
+        padding: 22px
+    }
+
+    .chart-header {
+        margin-bottom: 14px;
+        color: #334155;
+        font-weight: 600
+    }
+
+    .feature-box {
+        padding: 26px;
+        text-align: center
+    }
+
+        .feature-box i {
+            font-size: 2.2rem
+        }
+
+        .feature-box:hover i {
+            transform: scale(1.04)
+        }
+
+    .timeline .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: #60a5fa;
+        margin-right: 6px;
+        box-shadow: 0 0 0 4px rgba(96,165,250,.15)
+    }
+
+    .section-card .table thead {
+        background: linear-gradient(90deg,#e8efff,#f1f5ff)
+    }
+
+    .table-hover tbody tr:hover {
+        background: rgba(37,99,235,.06)
+    }
+
+    .spark, .spark-mini, .glow {
+        position: absolute;
+        pointer-events: none;
+        filter: blur(10px);
+        opacity: .55
+    }
+
+    .stat-card .spark {
+        right: -40px;
+        bottom: -40px;
+        width: 130px;
+        height: 130px;
+        background: radial-gradient(120px 120px at 50% 50%,#93c5fd,transparent)
+    }
+
+    .feature-box .spark-mini {
+        right: -30px;
+        bottom: -30px;
+        width: 90px;
+        height: 90px;
+        background: radial-gradient(90px 90px at 50% 50%,#a5b4fc,transparent)
+    }
+
+    .cta-card .glow {
+        left: -60px;
+        top: -60px;
+        width: 220px;
+        height: 220px;
+        background: radial-gradient(220px 220px at 50% 50%,#ffd6a5,transparent)
+    }
+
+    .bg-success-subtle {
+        background: #eaf7ed !important
+    }
+
+    .bg-warning-subtle {
+        background: #fff4e5 !important
+    }
+
+    .bg-info-subtle {
+        background: #e7f5ff !important
+    }
+
+    .ripple {
+        position: relative;
+        overflow: hidden
+    }
+
+        .ripple::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            transform: scale(0);
+            opacity: .35;
+            border-radius: inherit;
+            background: radial-gradient(120px 120px at var(--x,50%) var(--y,50%), rgba(59,130,246,.35), transparent 60%);
+            transition: transform .35s ease
+        }
+
+        .ripple:active::after {
+            transform: scale(1)
+        }
+    @@media (max-width: 768px) {
+        .value
+
+    {
+        font-size: 1.4rem
+    }
+
+    .icon-box {
+        width: 54px;
+        height: 54px
+    }
+
+    .employee-dashboard {
+        padding-left: 14px;
+        padding-right: 14px
+    }
+
+    }
+
+    .ql-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 14px;
+    }
+
+    .ql-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px;
+        min-height: 92px;
+        height: 100%;
+        border-radius: 18px;
+        text-decoration: none;
+        color: inherit;
+        background: var(--glass);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    }
+
+        .ql-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 16px 36px rgba(25,35,80,.16);
+            border-color: #cfe0ff;
+        }
+
+    .ql-ico {
+        flex: 0 0 46px;
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(37,99,235,.06);
+        color: #3b82f6;
+        font-size: 1.25rem;
+    }
+
+    .ql-text strong {
+        display: block;
+        font-weight: 800;
+        line-height: 1.05;
+    }
+
+    .ql-text small {
+        color: var(--muted);
+        display: block;
+        margin-top: 2px;
+    }
+    @@media (max-width: 480px) {
+        .ql-grid
+
+    {
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    }
+
+    }
+    .text-muted{
+        color:black;
+    }
+</style>
+
+@section Scripts {
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SignalR + SweetAlert2 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        /* ===== Odometer nhỏ ===== */
+        document.querySelectorAll('.odometer').forEach(el => {
+            const target = +el.dataset.target || 0;
+            let cur = 0;
+            const step = Math.max(1, Math.round(target / 30));
+            const tick = () => { cur = Math.min(cur + step, target); el.textContent = cur; if (cur < target) requestAnimationFrame(tick); };
+            requestAnimationFrame(tick);
+        });
+
+        /* ===== Ripple ===== */
+        document.addEventListener('pointerdown', e => {
+            const btn = e.target.closest('.ripple'); if (!btn) return;
+            const r = btn.getBoundingClientRect();
+            btn.style.setProperty('--x', `${e.clientX - r.left}px`);
+            btn.style.setProperty('--y', `${e.clientY - r.top}px`);
+        });
+
+        /* ===== Chart (demo) ===== */
+        (function () {
+            const ctx = document.getElementById('empChart');
+            if (!ctx) return;
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['T2','T3','T4','T5','T6','T7','CN'],
+                    datasets: [{
+                        label: 'Báo giá tạo mới',
+                        data: [1,3,2,4,3,2,1],
+                        backgroundColor: 'rgba(37,99,235,0.25)',
+                        borderColor: '#2563eb',
+                        borderWidth: 2,
+                        borderRadius: 10
+                    }]
+                },
+                options: {
+                    scales: {
+                        x: { grid: { display:false } },
+                        y: { beginAtZero: true, grid: { color:'rgba(37,99,235,.08)' } }
+                    },
+                    plugins: { legend: { display: true, position: 'bottom' } }
+                }
+            });
+        })();
+
+        /* ===== Phím tắt ===== */
+        document.addEventListener('keydown', (e) => {
+            if (e.target.matches('input,textarea')) return;
+            if (e.key.toLowerCase() === 'g') { window.location.href='@Url.Action("Create", "Quote")'; }
+            if (e.key.toLowerCase() === 'l') { window.location.href='@Url.Action("LoginHistory", "Employee")'; }
+        });
+
+        /* ===== Notifications: realtime ONLY, lọc đúng người/role, chống trùng ===== */
+        (async function () {
+            // lấy username & role từ Razor, chuẩn hoá thường
+            const ME   = ('@((User?.Identity?.Name ?? "").ToLower())').trim();
+            const ROLE = ('@((User?.FindFirst("role")?.Value ?? "").ToLower())').trim();
+
+            // key tránh trùng giữa account
+            const key = n => `notif-seen:${ME}:${n.id || ((n.relatedQuoteId||'')+'|'+(n.createdAt||''))}`;
+            const hasSeen = n => !!localStorage.getItem(key(n));
+            const markSeen = n => localStorage.setItem(key(n), '1');
+
+            // chỉ nhận thông báo nếu TargetRole khớp mình
+            function isMine(n) {
+                const tr = (n.targetRole || '').toLowerCase();
+                return tr === `user:${ME}` || tr === ROLE || tr === 'all';
+            }
+
+            // dọn cache >3 ngày
+            try {
+                const cutoff = Date.now() - 3*24*3600*1000;
+                Object.keys(localStorage).forEach(k => {
+                    if (!k.startsWith('notif-seen:')) return;
+                    const ts = Number(k.split('|').pop());
+                    if (!isNaN(ts) && ts < cutoff) localStorage.removeItem(k);
+                });
+            } catch {}
+
+            // Realtime SignalR -> lọc isMine
+            try {
+                const conn = new signalR.HubConnectionBuilder()
+                    .withUrl('/hubs/notifications') // khớp endpoints.MapHub<NotificationHub>("/hubs/notifications");
+                    .withAutomaticReconnect()
+                    .build();
+
+                conn.on('ReceiveNotification', async (n) => {
+                    if (!isMine(n) || hasSeen(n)) return;
+
+                    await Swal.fire({
+                        icon: 'info',
+                        title: n.title,
+                        text: n.message,
+                        confirmButtonText: 'Xem báo giá'
+                    }).then(() => {
+                        markSeen(n);
+                        if (n.prefillUrl) {
+                            location.href = n.prefillUrl;              // deep-link đã fill
+                        } else if (n.relatedQuoteId) {
+                            location.href = `/Quote/Edit/${n.relatedQuoteId}`;
+                        } else {
+                            location.href = `/Quote/Create`;
+                        }
+                    });
+                });
+
+                await conn.start();
+            } catch (e) {
+                console.warn('SignalR start failed (employee)', e);
+            }
+        })();
+    </script>
+}
+
+
+

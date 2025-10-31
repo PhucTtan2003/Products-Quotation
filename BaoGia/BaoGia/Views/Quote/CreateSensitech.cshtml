@@ -1,0 +1,619 @@
+﻿@model Quote
+@using System.Globalization
+@using BaoGia.Quote.Models
+@{
+    ViewData["Title"] = "Tạo báo giá Sensitech (EN/VN)";
+    var vn = CultureInfo.GetCultureInfo("vi-VN");
+
+    // Product options & reps từ Controller
+    var productOptions = (IEnumerable<dynamic>)(ViewBag.ProductOptions ?? new List<object>());
+    var reps = (IEnumerable<string>)(ViewBag.Representatives ?? new List<string>());
+
+    string Money(decimal v) => string.Format(vn, "{0:N0}", v);
+
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* ======= Sensitech Page Look ======= */
+    .sensitech-hero {
+        background: linear-gradient(90deg,#4f46e5,#06b6d4);
+        color: #fff;
+        border-radius: 18px;
+        padding: 18px 22px;
+        box-shadow: 0 10px 30px rgba(79,70,229,.18);
+    }
+
+        .sensitech-hero h1 {
+            font-size: 26px;
+            margin: 0;
+            letter-spacing: .3px
+        }
+
+        .sensitech-hero small {
+            opacity: .95
+        }
+
+    .card-soft {
+        border: 1px solid rgba(0,0,0,.06);
+        border-radius: 14px;
+        box-shadow: 0 10px 25px rgba(0,0,0,.04)
+    }
+
+    .section-title {
+        font-weight: 700;
+        font-size: 15px;
+        color: #0f172a
+    }
+
+    .form-text {
+        color: #6b7280
+    }
+
+    .table thead th {
+        background: #f4f7fb
+    }
+
+    .btn-pill {
+        border-radius: 999px
+    }
+
+    .badge-mode {
+        background: #e0f2fe;
+        color: #0e7490;
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-weight: 600
+    }
+
+    .table tfoot th, .table tfoot td {
+        background: #fafafa;
+        font-weight: 700
+    }
+
+    .sticky-actions {
+        position: sticky;
+        bottom: 0;
+        background: #fff;
+        padding: 10px 0;
+        z-index: 10;
+        border-top: 1px solid rgba(0,0,0,.06)
+    }
+</style>
+
+<div class="container-xxl py-4">
+    <!-- ===== Banner ===== -->
+    <div class="d-flex align-items-center justify-content-between sensitech-hero mb-3">
+        <div>
+            <h1 class="mb-1">Tạo báo giá Sensitech (EN/VN)</h1>
+            <small>Trang nhập thông tin &amp; in PDF theo mẫu Sensitech song ngữ.</small>
+        </div>
+        <div class="badge-mode">Sensitech mode</div>
+    </div>
+
+    @if (TempData["Err"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Err"]</div>
+    }
+    @if (TempData["Ok"] != null)
+    {
+        <div class="alert alert-success">@TempData["Ok"]</div>
+    }
+
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+    <!-- Default submit => Preview để an toàn -->
+    <form asp-controller="Quote" asp-action="PrintPreviewSensitech" method="post" class="needs-validation" novalidate>
+        @Html.AntiForgeryToken()
+
+        <!-- ===== Header: Quote No & Date ===== -->
+        <div class="card card-soft mb-3">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label section-title">Số / Mã chứng từ (Quotation No)</label>
+                        <input asp-for="QuoteCode" class="form-control" placeholder="VD: QHK2500578r1" required />
+                        <span asp-validation-for="QuoteCode" class="text-danger"></span>
+                        <div class="form-text">Hiển thị ở góc phải trên PDF / Top-right on PDF.</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label section-title">Ngày chứng từ (Date)</label>
+                        <input asp-for="QuoteDate" type="date" class="form-control" value="@Model.QuoteDate.ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="QuoteDate" class="text-danger"></span>
+                    </div>
+
+                    <!-- Validity để ở khu Terms -->
+                    <div class="col-md-3 d-none">
+                        <label class="form-label section-title">Hiệu lực (Validity)</label>
+                        <div class="input-group">
+                            <input asp-for="ValidityValue" type="number" class="form-control" min="1" />
+                            <select asp-for="ValidityUnit" class="form-select">
+                                <option value="days">days</option>
+                                <option value="weeks">weeks</option>
+                                <option value="months">months</option>
+                                <option value="years">years</option>
+                                <option value="ngày">ngày</option>
+                                <option value="tuần">tuần</option>
+                                <option value="tháng">tháng</option>
+                                <option value="năm">năm</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Terms row (đưa Customer vào đây) ===== -->
+        <div class="card card-soft mb-4">
+            <div class="card-body">
+                <div class="section-title mb-2">Điều kiện / Terms</div>
+                <div class="row g-3 align-items-end">
+                    <div class="col-xl-2 col-lg-3 col-md-6">
+                        <label class="form-label">Validity</label>
+                        <div class="input-group">
+                            <input asp-for="ValidityValue" type="number" class="form-control" min="1" />
+                            <select asp-for="ValidityUnit" class="form-select">
+                                <option value="days">days</option>
+                                <option value="weeks">weeks</option>
+                                <option value="months">months</option>
+                                <option value="years">years</option>
+                                <option value="ngày">ngày</option>
+                                <option value="tuần">tuần</option>
+                                <option value="tháng">tháng</option>
+                                <option value="năm">năm</option>
+                            </select>
+                        </div>
+                        <span asp-validation-for="ValidityValue" class="text-danger"></span>
+                    </div>
+
+                    <!-- Payment Terms: dropdown + Other -->
+                    <div class="col-xl-3 col-lg-4 col-md-6">
+                        <label class="form-label">Payment Terms</label>
+                        <select id="paymentPreset" class="form-select">
+                            <option value="T/T Before Shipment">T/T Before Shipment</option>
+                            <option value="30 Days Credit After Delivery">30 Days Credit After Delivery</option>
+                            <option value="Cash on Delivery (COD)">Cash on Delivery (COD)</option>
+                            <option value="Bank Transfer After Installation">Bank Transfer After Installation</option>
+                            <option value="L/C at Sight">L/C at Sight</option>
+                            <option value="__OTHER__">Other (Manual)</option>
+                        </select>
+                        <input asp-for="PaymentTerms" id="PaymentTerms"
+                               class="form-control mt-2 d-none"
+                               placeholder="Nhập hình thức thanh toán tuỳ chỉnh..." />
+                        <span asp-validation-for="PaymentTerms" class="text-danger"></span>
+                        <div class="form-text">Chọn nhanh hoặc chọn <b>Other</b> để nhập tay.</div>
+                    </div>
+
+                    <div class="col-xl-2 col-lg-3 col-md-6">
+                        <label class="form-label">Shipment Terms</label>
+                        <input asp-for="ShipmentTerms" class="form-control" placeholder="FCA Hong Kong" />
+                    </div>
+
+                    <div class="col-xl-3 col-lg-5 col-md-12">
+                        <label class="form-label">Delivery</label>
+                        <input asp-for="DeliveryTerms" class="form-control"
+                               placeholder="5-7 working days after order is confirmed and payment is received" />
+                    </div>
+
+                    <div class="col-xl-2 col-lg-3 col-md-6">
+                        <label class="form-label">Customer</label>
+                        <input asp-for="CustomerCode" class="form-control" placeholder="VD: SA1198 hoặc tên KH" />
+                    </div>
+
+                    <div class="col-xl-1 col-lg-2 col-md-6">
+                        <label class="form-label">Currency</label>
+                        <select asp-for="Currency" class="form-select">
+                            <option value="USD">USD</option>
+                            <option value="HKD">HKD</option>
+                            <option value="VND">VND</option>
+                            <option value="EUR">EUR</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Bill To / Ship To ===== -->
+        <div class="card card-soft mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-12 mb-2">
+                        <div class="section-title">Bill To / Người nhận hàng (Bên B)</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Tên đơn vị (Company)</label>
+                        <input asp-for="ReceiverName" class="form-control" placeholder="CÔNG TY ..." />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Attn / Người liên hệ</label>
+                        <input asp-for="ReceiverAttention" class="form-control" placeholder="Người phụ trách / Chức vụ" />
+                    </div>
+                    <div class="col-md-8 mb-3">
+                        <label class="form-label">Địa chỉ (Address)</label>
+                        <input asp-for="ReceiverAddress" class="form-control" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành" />
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label">Điện thoại (Tel)</label>
+                        <input asp-for="ReceiverPhone" class="form-control" placeholder="090x xxx xxx" />
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label">Email</label>
+                        <input asp-for="ReceiverEmail" class="form-control" placeholder="example@company.com" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Seller (A) ===== -->
+        <div class="card card-soft mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12"><div class="section-title">Seller / Bên A (có thể chỉnh)</div></div>
+                    <div class="col-md-6">
+                        <label class="form-label">Tên công ty (Seller)</label>
+                        <input asp-for="SenderName" class="form-control" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Attn / Người liên hệ</label>
+                        <input asp-for="SenderRepresentative" class="form-control" placeholder="Người phụ trách / Chức vụ" />
+                    </div>
+
+                    <div class="col-md-8">
+                        <label class="form-label">Địa chỉ (Address)</label>
+                        <input asp-for="SenderAddress" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Điện thoại (Tel)</label>
+                        <input asp-for="SenderPhone" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">CSKH</label>
+                        <input asp-for="SenderCare" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Hỗ trợ KT/Zalo (Support)</label>
+                        <input asp-for="SenderSupport" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Bảo hành (Warranty months)</label>
+                        <input asp-for="WarrantyMonths" type="number" class="form-control" min="0" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Product Picker ===== -->
+        <div class="card card-soft mb-3">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <div class="section-title">Chọn sản phẩm / Add item</div>
+                    <small class="text-muted">Chọn nhanh từ danh mục, sau đó có thể sửa lại thông tin dòng.</small>
+                </div>
+
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label">Sản phẩm</label>
+                        <select id="pickProduct" class="form-select">
+                            <option value="">-- Chọn một sản phẩm --</option>
+                            @foreach (var p in productOptions)
+                            {
+                                string v = System.Text.Json.JsonSerializer.Serialize(p);
+                                <option value='@v'>@p.name (@p.model) — @string.Format(vn, "{0:N0}", (decimal)(p.price ?? 0m))</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Số lượng</label>
+                        <input id="pickQty" type="number" class="form-control" value="1" min="1" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Thuế (%)</label>
+                        <input id="pickTax" type="number" class="form-control" value="0" min="0" max="100" />
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button type="button" id="btnAddPicked" class="btn btn-outline-primary btn-pill">+ Thêm vào báo giá</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Items Table ===== -->
+        <div class="card card-soft mb-4">
+            <div class="card-body">
+                <div class="section-title mb-2">Danh sách sản phẩm (Items)</div>
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle" id="itemsTable">
+                        <thead>
+                            <tr>
+                                <th style="width:4%">#</th>
+                                <th style="width:16%">Catalogue No<br /><small class="text-muted">Model/Mã hàng</small></th>
+                                <th style="width:36%">Description<br /><small class="text-muted">Mô tả</small></th>
+                                <th style="width:8%" class="text-center">Qty</th>
+                                <th style="width:12%" class="text-end">Unit Price</th>
+                                <th style="width:8%" class="text-center">Tax %</th>
+                                <th style="width:8%" class="text-center">Discount %</th>
+                                <th style="width:8%" class="text-center">Xoá</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < (Model.Items?.Count ?? 0); i++)
+                            {
+                                <tr>
+                                    <td class="row-index text-center"></td>
+                                    <td><input name="Items[@i].Model" class="form-control" value="@Model.Items[i].Model" /></td>
+                                    <td><textarea name="Items[@i].Description" class="form-control" rows="2">@Model.Items[i].Description</textarea></td>
+                                    <td class="text-center"><input name="Items[@i].Quantity" type="number" min="1" class="form-control text-center" value="@Model.Items[i].Quantity" /></td>
+                                    <td class="text-end"><input name="Items[@i].UnitPrice" type="number" step="0.01" min="0" class="form-control text-end" value="@Model.Items[i].UnitPrice" /></td>
+                                    <td class="text-center"><input name="Items[@i].TaxRate" type="number" min="0" max="100" class="form-control text-center" value="@Model.Items[i].TaxRate" /></td>
+                                    <td class="text-center"><input name="Items[@i].DiscountPercent" type="number" min="0" max="100" class="form-control text-center" value="@Model.Items[i].DiscountPercent" /></td>
+                                    <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">X</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="8" class="text-muted">
+                                    Tổng tiền sẽ tính server-side khi in PDF. Bạn vẫn có thể nhập đơn giá/thuế/chiết khấu để tính chính xác.
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="mt-2 d-flex gap-2">
+                    <button type="button" id="btnAddRow" class="btn btn-outline-secondary btn-sm btn-pill">+ Thêm dòng trống</button>
+                    <button type="button" id="btnClearAll" class="btn btn-outline-danger btn-sm btn-pill">🧹 Xoá hết dòng</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Notes ===== -->
+        <div class="card card-soft mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label section-title">Ghi chú (Notes)</label>
+                        <textarea asp-for="Note" class="form-control" rows="3" placeholder="Điều kiện, lưu ý, nội dung thêm..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Prepared by (Representative) ===== -->
+        <div class="card card-soft mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Đại diện (Prepared by)</label>
+                        <select asp-for="SenderRepresentative" class="form-select" asp-items="@(new SelectList(reps))">
+                            <option value="">-- Chọn người đại diện --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Actions ===== -->
+        <div class="sticky-actions d-flex gap-2 justify-content-end">
+            <button type="submit"
+                    formaction="@Url.Action("PrintPreviewSensitech","Quote")"
+                    class="btn btn-outline-primary btn-pill">
+                👀 Xem trước (Sensitech)
+            </button>
+
+            <button type="submit"
+                    formaction="@Url.Action("PrintSensitech","Quote")"
+                    class="btn btn-primary">
+                🧾 In PDF Sensitech (tạo mới)
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            // ===== DOM refs =====
+            const table = document.getElementById('itemsTable');
+            const tbody = table?.querySelector('tbody');
+            const btnAdd = document.getElementById('btnAddRow');
+            const btnAddPicked = document.getElementById('btnAddPicked');
+            const btnClearAll = document.getElementById('btnClearAll');
+            const pickProduct = document.getElementById('pickProduct');
+            const pickQty = document.getElementById('pickQty');
+            const pickTax = document.getElementById('pickTax');
+            const currencySelect = document.querySelector('select[name="Currency"]');
+            const form = document.getElementById('quoteForm');
+
+            // ===== Currency-aware UnitPrice input behavior =====
+            function getCurrency() {
+                return (currencySelect?.value || 'USD').toUpperCase();
+            }
+            function applyPriceInputMode(scope) {
+                const cur = getCurrency();
+                const root = scope || document;
+                const priceInputs = root.querySelectorAll('input[name$=".UnitPrice"], input[name="UnitPrice"]');
+                const isVnd = (cur === 'VND');
+
+                priceInputs.forEach(inp => {
+                    if (!inp) return;
+                    inp.step = isVnd ? '1' : '0.01';
+                    inp.inputMode = isVnd ? 'numeric' : 'decimal';
+                    if (!inp.dataset.basePlaceholder) {
+                        inp.dataset.basePlaceholder = inp.placeholder || '';
+                    }
+                    inp.placeholder = isVnd
+                        ? (inp.dataset.basePlaceholder || 'Nhập VND (không thập phân)')
+                        : (inp.dataset.basePlaceholder || 'Nhập tiền (2 chữ số thập phân)');
+                });
+            }
+            currencySelect && currencySelect.addEventListener('change', () => applyPriceInputMode());
+
+            // ===== Row helpers =====
+            function reindex() {
+                if (!tbody) return;
+                const rows = tbody.querySelectorAll('tr');
+                rows.forEach((tr, idx) => {
+                    const idxCell = tr.querySelector('.row-index');
+                    if (idxCell) idxCell.textContent = idx + 1;
+                    tr.querySelectorAll('input, textarea, select').forEach(el => {
+                        const m = el.name && el.name.match(/^Items\[\d+\]\.(.+)$/);
+                        if (m) el.name = `Items[${idx}].${m[1]}`;
+                    });
+                });
+            }
+
+            function sanitize(s) {
+                if (s == null) return '';
+                return String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+            }
+
+            function addRow(data) {
+                if (!tbody) return;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="row-index text-center"></td>
+                    <td><input name="Items[0].Model" class="form-control" value="${sanitize(data?.model ?? '')}"/></td>
+                    <td><textarea name="Items[0].Description" class="form-control" rows="2">${sanitize(data?.description ?? '')}</textarea></td>
+                    <td class="text-center"><input name="Items[0].Quantity" type="number" min="1" class="form-control text-center" value="${Number.isFinite(data?.qty)? data.qty : 1}"/></td>
+                    <td class="text-end"><input name="Items[0].UnitPrice" type="number" step="0.01" min="0" class="form-control text-end" value="${Number.isFinite(data?.price)? data.price : 0}"/></td>
+                    <td class="text-center"><input name="Items[0].TaxRate" type="number" min="0" max="100" class="form-control text-center" value="${Number.isFinite(data?.tax)? data.tax : 0}"/></td>
+                    <td class="text-center"><input name="Items[0].DiscountPercent" type="number" min="0" max="100" class="form-control text-center" value="${Number.isFinite(data?.discount)? data.discount : 0}"/></td>
+                    <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">X</button></td>`;
+                tbody.appendChild(tr);
+                reindex();
+                applyPriceInputMode(tr); // áp dụng step/placeholder cho UnitPrice vừa thêm
+            }
+
+            // ===== Buttons =====
+            btnAdd?.addEventListener('click', () => addRow({}));
+
+            btnAddPicked?.addEventListener('click', () => {
+                if (!pickProduct?.value) return;
+                try {
+                    const p = JSON.parse(pickProduct.value);
+                    addRow({
+                        model: (p.model ?? ''),
+                        description: (p.description ?? p.name ?? ''),
+                        qty: parseInt(pickQty?.value || '1'),
+                        tax: parseInt(pickTax?.value || '0'),
+                        price: Number(p.price ?? 0),
+                        discount: 0
+                    });
+                    pickProduct.value = '';
+                } catch { /* ignore */ }
+            });
+
+            tbody?.addEventListener('click', (e) => {
+                if (e.target.classList.contains('btn-remove')) {
+                    e.target.closest('tr').remove();
+                    reindex();
+                }
+            });
+
+            btnClearAll?.addEventListener('click', () => {
+                if (!tbody) return;
+                if (confirm('Xoá toàn bộ dòng sản phẩm?')) {
+                    tbody.innerHTML = '';
+                    reindex();
+                }
+            });
+
+            // ===== Payment Terms: preset + other =====
+            const preset = document.getElementById('paymentPreset');
+            const input  = document.getElementById('PaymentTerms');
+            const presetValues = Array.from(preset?.options || []).map(o => o.value);
+
+            function applyPresetFromModel() {
+                if (!preset || !input) return;
+                const current = (input.value || '').trim();
+                if (!current) {
+                    preset.value = 'T/T Before Shipment';
+                    input.classList.add('d-none');
+                    input.value = 'T/T Before Shipment';
+                    return;
+                }
+                if (presetValues.includes(current)) {
+                    preset.value = current;
+                    input.classList.add('d-none');
+                } else {
+                    preset.value = '__OTHER__';
+                    input.classList.remove('d-none');
+                }
+            }
+            function syncFromPreset() {
+                if (!preset || !input) return;
+                if (preset.value === '__OTHER__') {
+                    input.classList.remove('d-none');
+                    if (presetValues.includes(input.value)) input.value = '';
+                    input.focus();
+                } else {
+                    input.value = preset.value;
+                    input.classList.add('d-none');
+                }
+            }
+            applyPresetFromModel();
+            preset?.addEventListener('change', syncFromPreset);
+
+            // ===== Prefill từ URL (?code=&to=&phone=&email=&template=) — chỉ fill nếu ô đang trống
+            (function prefillFromQuery(){
+                const qs = new URLSearchParams(location.search);
+                const pre = {
+                    code:     (qs.get('code') || '').trim(),
+                    to:       (qs.get('to') || '').trim(),
+                    phone:    (qs.get('phone') || '').trim(),
+                    email:    (qs.get('email') || '').trim(),
+                    template: (qs.get('template') || '').trim()
+                };
+                if (!pre.code && !pre.to && !pre.phone && !pre.email && !pre.template) return;
+
+                const Q = s => document.querySelector(s);
+                const pick = (arr) => arr.map(sel => Q(sel)).find(x => !!x);
+
+                const elCode   = pick(["input[name*='Code' i]", "input[id*='Code' i]"]);
+                const elTo     = pick(["input[name*='Recipient' i]","input[name*='CustomerName' i]","input[name*='To' i]","input[id*='Recipient' i]","input[id*='CustomerName' i]","input[id*='To' i]"]);
+                const elPhone  = pick(["input[name*='Phone' i]","input[id*='Phone' i]"]);
+                const elEmail  = pick(["input[type='email']","input[name*='Email' i]","input[id*='Email' i]"]);
+                const elTplSel = pick(["select[name*='Template' i]","select[id*='Template' i]","select[name*='QuoteTemplate' i]","select[id*='QuoteTemplate' i]"]);
+
+                if (elCode   && pre.code   && !elCode.value)  elCode.value  = pre.code;
+                if (elTo     && pre.to     && !elTo.value)    elTo.value    = pre.to;
+                if (elPhone  && pre.phone  && !elPhone.value) elPhone.value = pre.phone;
+                if (elEmail  && pre.email  && !elEmail.value) elEmail.value = pre.email;
+
+                if (elTplSel && pre.template) {
+                    const want = pre.template.toLowerCase();
+                    let matched = false;
+                    [...elTplSel.options].forEach(o => {
+                        const txt = (o.text || '').toLowerCase();
+                        const val = (o.value || '').toLowerCase();
+                        if (!matched && (txt.includes(want) || val.includes(want))) {
+                            o.selected = true; matched = true;
+                        }
+                    });
+                    if (matched) elTplSel.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            })();
+
+            // ===== Trước khi submit: chuẩn hóa UnitPrice theo currency (VND = int, khác = 2 decimals)
+            function normalizeUnitPricesForSubmit() {
+                const isVnd = getCurrency() === 'VND';
+                document.querySelectorAll('input[name$=".UnitPrice"], input[name="UnitPrice"]').forEach(inp => {
+                    const raw = (inp.value || '').toString().trim();
+                    // convert kiểu 1.234,56 / 1,234.56 => số
+                    let s = raw.replace(/\s/g,'').replace(/,/g,'.');
+                    let num = parseFloat(s);
+                    if (!isFinite(num) || isNaN(num)) num = 0;
+                    if (isVnd) num = Math.round(num); else num = Math.round(num * 100) / 100;
+                    inp.value = String(num);
+                });
+            }
+            form?.addEventListener('submit', normalizeUnitPricesForSubmit);
+
+            // ===== Init =====
+            reindex();
+            applyPriceInputMode(); // áp cho những dòng đã render từ server
+        })();
+    </script>
+}
+

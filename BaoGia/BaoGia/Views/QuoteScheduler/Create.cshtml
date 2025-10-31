@@ -1,0 +1,152 @@
+﻿@model BaoGia.Quote.Models.QuoteScheduler
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Đặt lịch hẹn tạo báo giá";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    // Hiển thị mặc định: +1h (LOCAL) nếu chưa có ScheduledAtUtc
+    var localDisplay = (Model?.ScheduledAtUtc == default
+        ? DateTime.Now.AddHours(1)
+        : Model.ScheduledAtUtc.ToLocalTime());
+
+    string dt = localDisplay.ToString("yyyy-MM-ddTHH:mm");
+
+    // Danh sách mẫu cho asp-items (không dùng C# trong <option>)
+    ViewBag.TemplateOptions = new List<SelectListItem>
+    {
+        new SelectListItem("Default", "Default", Model?.QuoteTemplate == "Default"),
+        new SelectListItem("Sensitech", "Sensitech", Model?.QuoteTemplate == "Sensitech"),
+        new SelectListItem("STT", "STT", Model?.QuoteTemplate == "STT"),
+    };
+}
+
+<div class="container py-5 fire-theme">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0 title-flare">
+            <i class="bi bi-calendar-check me-2"></i> Đặt lịch hẹn báo giá
+        </h2>
+        <a href="/QuoteScheduler/Index" class="btn btn-outline-primary btn-sm ripple">
+            <i class="bi bi-arrow-left-circle me-1"></i> Danh sách lịch
+        </a>
+    </div>
+
+    @if (TempData["Err"] != null)
+    {
+        <div class="alert alert-danger shadow-sm">@TempData["Err"]</div>
+    }
+    @if (TempData["Ok"] != null)
+    {
+        <div class="alert alert-success shadow-sm">@TempData["Ok"]</div>
+    }
+
+    <form asp-action="Create" method="post" class="card p-4 neo-card glow-border">
+        @Html.AntiForgeryToken()
+
+        <div class="row g-4">
+            <!-- Tiêu đề -->
+            <div class="col-md-6">
+                <label asp-for="Title" class="form-label fw-semibold">Tiêu đề</label>
+                <input asp-for="Title" class="form-control form-neo" placeholder="VD: Hẹn tạo báo giá cho khách A" />
+            </div>
+
+            <!-- Mẫu form báo giá -->
+            <div class="col-md-6">
+                <label asp-for="QuoteTemplate" class="form-label fw-semibold">Mẫu form báo giá</label>
+                <select asp-for="QuoteTemplate"
+                        asp-items="@(ViewBag.TemplateOptions as IEnumerable<SelectListItem>)"
+                        class="form-select form-neo">
+                    <option value="">Chọn mẫu…</option>  @* placeholder hợp lệ *@
+                </select>
+            </div>
+
+            <!-- Mã chứng từ -->
+            <div class="col-md-6">
+                <label asp-for="QuoteCode" class="form-label fw-semibold">Mã chứng từ</label>
+                <input asp-for="QuoteCode" class="form-control form-neo" placeholder="VD: BG-2025-01" />
+            </div>
+
+            <!-- Thời gian (LOCAL) -->
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Thời gian hẹn</label>
+                <!-- POST bằng name=ScheduledDate (local), server convert -> UTC -->
+                <input type="datetime-local" class="form-control form-neo" name="ScheduledDate" value="@dt" required />
+                <small class="text-muted">Giờ hiển thị theo Local. Server sẽ tự quy đổi sang UTC khi lưu.</small>
+            </div>
+
+            <!-- Nhắc trước bao nhiêu phút -->
+            <div class="col-md-4">
+                <label asp-for="RemindBeforeMinutes" class="form-label fw-semibold">Nhắc trước (phút)</label>
+                <input asp-for="RemindBeforeMinutes" type="number" min="0" max="720" class="form-control form-neo" />
+                <small class="text-muted">Đặt 0 nếu chỉ muốn nhắc đúng giờ.</small>
+            </div>
+
+            <!-- (Optional) Kênh hẹn & Link/Địa điểm -->
+            <div class="col-md-4">
+                <label asp-for="MeetingChannel" class="form-label fw-semibold">Kênh hẹn</label>
+                <select asp-for="MeetingChannel" class="form-select form-neo">
+                    <option>Phone</option>
+                    <option>Zalo</option>
+                    <option>Google Meet</option>
+                    <option>Zoom</option>
+                    <option>Offline</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="LocationOrLink" class="form-label fw-semibold">Địa điểm/Link</label>
+                <input asp-for="LocationOrLink" class="form-control form-neo" placeholder="https://meet..., 123 Nguyễn Trãi..." />
+            </div>
+
+            <!-- Ghi chú -->
+            <div class="col-md-12">
+                <label asp-for="Note" class="form-label fw-semibold">Ghi chú</label>
+                <textarea asp-for="Note" rows="3" class="form-control form-neo"
+                          placeholder="Ví dụ: khách yêu cầu Sensitech, báo giá 10 thiết bị, deadline 17h."></textarea>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-3">
+            <button type="submit" class="btn btn-primary btn-pill ripple">
+                <i class="bi bi-check2-circle me-1"></i> Lưu lịch hẹn
+            </button>
+            <a href="/QuoteScheduler/Index" class="btn btn-outline-secondary btn-pill ripple">
+                <i class="bi bi-x-circle me-1"></i> Hủy
+            </a>
+        </div>
+    </form>
+</div>
+
+<style>
+    .neo-card {
+        background: var(--glass);
+        border-radius: 20px;
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+    }
+
+    .form-neo {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: .6rem .8rem;
+        box-shadow: 0 6px 16px rgba(25,35,80,.06) inset;
+        transition: box-shadow .2s,border-color .2s;
+    }
+
+        .form-neo:focus {
+            border-color: #cfe0ff;
+            box-shadow: 0 0 0 3px rgba(59,130,246,.12),0 6px 16px rgba(25,35,80,.06) inset;
+        }
+</style>
+
+@section Scripts {
+    <script>
+        document.addEventListener('pointerdown', e => {
+            const btn = e.target.closest('.ripple');
+            if (!btn) return;
+            const rect = btn.getBoundingClientRect();
+            btn.style.setProperty('--x', `${e.clientX - rect.left}px`);
+            btn.style.setProperty('--y', `${e.clientY - rect.top}px`);
+        });
+    </script>
+}
+

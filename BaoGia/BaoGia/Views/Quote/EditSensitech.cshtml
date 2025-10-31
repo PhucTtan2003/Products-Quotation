@@ -1,0 +1,359 @@
+﻿@model Quote
+@using System.Globalization
+@using BaoGia.Quote.Models
+@{
+    ViewData["Title"] = "Sửa báo giá Sensitech (EN/VN)";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var vn = CultureInfo.GetCultureInfo("vi-VN");
+    var productOptions = (IEnumerable<dynamic>)(ViewBag.ProductOptions ?? new List<object>());
+    string Money(decimal v) => string.Format(vn, "{0:N0}", v);
+}
+
+<style>
+    .sensitech-hero {
+        background: linear-gradient(90deg,#06b6d4,#4f46e5);
+        color: #fff;
+        border-radius: 18px;
+        padding: 18px 22px;
+        box-shadow: 0 10px 30px rgba(79,70,229,.18);
+    }
+
+        .sensitech-hero h1 {
+            font-size: 24px;
+            margin: 0;
+            letter-spacing: .3px
+        }
+
+    .badge-mode {
+        background: #e0f2fe;
+        color: #0e7490;
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-weight: 600
+    }
+
+    .card-soft {
+        border: 1px solid rgba(0,0,0,.06);
+        border-radius: 14px;
+        box-shadow: 0 10px 25px rgba(0,0,0,.04);
+    }
+
+    .section-title {
+        font-weight: 700;
+        font-size: 15px;
+        color: #0f172a;
+    }
+
+    .table thead th {
+        background: #f4f7fb;
+    }
+
+    .sticky-actions {
+        position: sticky;
+        bottom: 0;
+        background: #fff;
+        padding: 12px 0;
+        z-index: 10;
+        border-top: 1px solid rgba(0,0,0,.06);
+    }
+</style>
+
+<div class="container-xxl py-4">
+    <div class="d-flex align-items-center justify-content-between sensitech-hero mb-3">
+        <div>
+            <h1 class="mb-1">Sửa báo giá Sensitech (EN/VN)</h1>
+            <small>ID: @Model.Id — Quotation No: <strong>@Model.QuoteCode</strong></small>
+        </div>
+        <div class="badge-mode">Sensitech mode</div>
+    </div>
+
+    @if (TempData["Err"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Err"]</div>
+    }
+    @if (TempData["Ok"] != null)
+    {
+        <div class="alert alert-success">@TempData["Ok"]</div>
+    }
+
+    <form method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+
+        <!-- Header -->
+        <div class="card card-soft mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label section-title">Số / Mã chứng từ (Quotation No)</label>
+                        <input asp-for="QuoteCode" class="form-control" required />
+                        <div class="form-text">Hiển thị top-right trên PDF.</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label section-title">Ngày chứng từ (Date)</label>
+                        <input asp-for="QuoteDate" type="date" class="form-control" value="@Model.QuoteDate.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label section-title">Hiệu lực (Validity)</label>
+                        <div class="input-group">
+                            <input asp-for="ValidityValue" type="number" class="form-control" min="1" />
+                            <select asp-for="ValidityUnit" class="form-select">
+                                <option value="ngày">ngày / days</option>
+                                <option value="tuần">tuần / weeks</option>
+                                <option value="tháng">tháng / months</option>
+                                <option value="năm">năm / years</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bill To -->
+        <div class="card card-soft mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-12 mb-2"><div class="section-title">Bill To / Người nhận hàng (Bên B)</div></div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Tên đơn vị (Company)</label>
+                        <input asp-for="ReceiverName" class="form-control" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Attn / Người liên hệ</label>
+                        <input asp-for="ReceiverAttention" class="form-control" />
+                    </div>
+                    <div class="col-md-8 mb-3">
+                        <label class="form-label">Địa chỉ (Address)</label>
+                        <input asp-for="ReceiverAddress" class="form-control" />
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label">Điện thoại (Tel)</label>
+                        <input asp-for="ReceiverPhone" class="form-control" />
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label">Email</label>
+                        <input asp-for="ReceiverEmail" class="form-control" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seller -->
+        <div class="card card-soft mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12"><div class="section-title">Seller / Bên A</div></div>
+                    <div class="col-md-6">
+                        <label class="form-label">Tên công ty (Seller)</label>
+                        <input asp-for="SenderName" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Đại diện (Prepared by)</label>
+                        <select asp-for="SenderRepresentative" class="form-select">
+                            <option value="">-- Chọn người đại diện --</option>
+                            @foreach (var name in (IEnumerable<string>)(ViewBag.Representatives ?? new List<string>()))
+                            {
+                                <option value="@name" selected="@(Model.SenderRepresentative == name)">@name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label">Địa chỉ (Address)</label>
+                        <input asp-for="SenderAddress" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Điện thoại (Tel)</label>
+                        <input asp-for="SenderPhone" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">CSKH</label>
+                        <input asp-for="SenderCare" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Hỗ trợ KT/Zalo (Support)</label>
+                        <input asp-for="SenderSupport" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Bảo hành (Warranty months)</label>
+                        <input asp-for="WarrantyMonths" type="number" class="form-control" min="0" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Picker -->
+        <div class="card card-soft mb-3">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <div class="section-title">Chọn sản phẩm / Add item</div>
+                    <small class="text-muted">Chọn nhanh từ danh mục rồi có thể chỉnh lại.</small>
+                </div>
+
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label">Sản phẩm</label>
+                        <select id="pickProduct" class="form-select">
+                            <option value="">-- Chọn một sản phẩm --</option>
+                            @foreach (var p in productOptions)
+                            {
+                                string v = System.Text.Json.JsonSerializer.Serialize(p);
+                                <option value='@v'>@p.name (@p.model) — @string.Format(vn, "{0:N0}", (decimal)(p.price ?? 0m))</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Số lượng</label>
+                        <input id="pickQty" type="number" class="form-control" value="1" min="1" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Thuế (%)</label>
+                        <input id="pickTax" type="number" class="form-control" value="0" min="0" max="100" />
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button type="button" id="btnAddPicked" class="btn btn-outline-primary">+ Thêm vào báo giá</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Items -->
+        <div class="card card-soft mb-4">
+            <div class="card-body">
+                <div class="section-title mb-2">Danh sách sản phẩm (Items)</div>
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle" id="itemsTable">
+                        <thead>
+                            <tr>
+                                <th style="width:4%">#</th>
+                                <th style="width:16%">Catalogue No<br /><small class="text-muted">Model/Mã hàng</small></th>
+                                <th style="width:36%">Description<br /><small class="text-muted">Mô tả</small></th>
+                                <th style="width:8%" class="text-center">Qty</th>
+                                <th style="width:12%" class="text-end">Unit Price</th>
+                                <th style="width:8%" class="text-center">Tax %</th>
+                                <th style="width:8%" class="text-center">Discount %</th>
+                                <th style="width:8%" class="text-center">Xoá</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < (Model.Items?.Count ?? 0); i++)
+                            {
+                                <tr>
+                                    <td class="row-index text-center"></td>
+                                    <td><input name="Items[@i].Model" class="form-control" value="@Model.Items[i].Model" /></td>
+                                    <td><textarea name="Items[@i].Description" class="form-control" rows="2">@Model.Items[i].Description</textarea></td>
+                                    <td class="text-center"><input name="Items[@i].Quantity" type="number" min="1" class="form-control text-center" value="@Model.Items[i].Quantity" /></td>
+                                    <td class="text-end"><input name="Items[@i].UnitPrice" type="number" step="0.01" min="0" class="form-control text-end" value="@Model.Items[i].UnitPrice" /></td>
+                                    <td class="text-center"><input name="Items[@i].TaxRate" type="number" min="0" max="100" class="form-control text-center" value="@Model.Items[i].TaxRate" /></td>
+                                    <td class="text-center"><input name="Items[@i].DiscountPercent" type="number" min="0" max="100" class="form-control text-center" value="@Model.Items[i].DiscountPercent" /></td>
+                                    <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">X</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="8" class="text-muted">Tổng tiền tính server-side khi in PDF (RecalcAllTotals):contentReference[oaicite:7]{index=7}.</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="mt-2">
+                    <button type="button" id="btnAddRow" class="btn btn-outline-secondary btn-sm">+ Thêm dòng trống</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="card card-soft mb-4">
+            <div class="card-body">
+                <label class="form-label section-title">Ghi chú (Notes)</label>
+                <textarea asp-for="Note" class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="sticky-actions d-flex flex-wrap gap-2 justify-content-end">
+            <!-- Lưu (không in) -->
+            <button type="submit"
+                    formaction="@Url.Action("EditSensitechSave","Quote", new { id = Model.Id })"
+                    class="btn btn-outline-secondary">
+                💾 Lưu (không in)
+            </button>
+
+            <!-- Lưu & In PDF Sensitech -->
+            <button type="submit"
+                    formaction="@Url.Action("SaveAndExportSensitech","Quote", new { id = Model.Id })"
+                    class="btn btn-primary">
+                🧾 Lưu &amp; In PDF Sensitech
+            </button>
+
+            <a class="btn btn-light"
+               href="@Url.Action("History","Quote", new { id = Model.Id })">🕓 Lịch sử</a>
+        </div>
+
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (function(){
+          const table = document.getElementById('itemsTable');
+          const tbody = table.querySelector('tbody');
+          const btnAdd = document.getElementById('btnAddRow');
+          const btnAddPicked = document.getElementById('btnAddPicked');
+          const pickProduct = document.getElementById('pickProduct');
+          const pickQty = document.getElementById('pickQty');
+          const pickTax = document.getElementById('pickTax');
+
+          function reindex(){
+            const rows = tbody.querySelectorAll('tr');
+            rows.forEach((tr, idx) => {
+              tr.querySelector('.row-index').textContent = idx + 1;
+              tr.querySelectorAll('input,textarea,select').forEach(el=>{
+                const m = el.name.match(/^Items\[\d+\]\.(.+)$/);
+                if(m) el.name = `Items[${idx}].${m[1]}`;
+              });
+            });
+          }
+
+          function addRow(data){
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td class="row-index text-center"></td>
+              <td><input name="Items[0].Model" class="form-control" value="${data?.model ?? ''}"/></td>
+              <td><textarea name="Items[0].Description" class="form-control" rows="2">${data?.description ?? ''}</textarea></td>
+              <td class="text-center"><input name="Items[0].Quantity" type="number" min="1" class="form-control text-center" value="${data?.qty ?? 1}"/></td>
+              <td class="text-end"><input name="Items[0].UnitPrice" type="number" step="0.01" min="0" class="form-control text-end" value="${data?.price ?? 0}"/></td>
+              <td class="text-center"><input name="Items[0].TaxRate" type="number" min="0" max="100" class="form-control text-center" value="${data?.tax ?? 0}"/></td>
+              <td class="text-center"><input name="Items[0].DiscountPercent" type="number" min="0" max="100" class="form-control text-center" value="0"/></td>
+              <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger btn-remove">X</button></td>`;
+            tbody.appendChild(tr);
+            reindex();
+          }
+
+          btnAdd?.addEventListener('click', ()=>addRow({}));
+          btnAddPicked?.addEventListener('click', ()=>{
+            if(!pickProduct.value) return;
+            try{
+              const p = JSON.parse(pickProduct.value);
+              addRow({
+                model: (p.model ?? ''),
+                description: (p.description ?? p.name ?? ''),
+                qty: parseInt(pickQty.value || '1'),
+                tax: parseInt(pickTax.value || '0'),
+                price: Number(p.price ?? 0)
+              });
+              pickProduct.value = '';
+            }catch(e){}
+          });
+          tbody.addEventListener('click', (e)=>{
+            if(e.target.classList.contains('btn-remove')){
+              e.target.closest('tr').remove();
+              reindex();
+            }
+          });
+
+          reindex();
+        })();
+    </script>
+}

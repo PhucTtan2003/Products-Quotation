@@ -1,0 +1,168 @@
+﻿@{
+    var year = DateTime.Now.Year;
+}
+<link rel="stylesheet" href="~/css/footer.css" asp-append-version="true" />
+
+<footer class="footer">
+    <!-- Sao nền -->
+    <div class="brand-constellation" aria-hidden="true">
+        <span class="star s1"></span>
+        <span class="star s2"></span>
+        <span class="star s3"></span>
+        <span class="star s4"></span>
+        <span class="star s5"></span>
+    </div>
+
+    <!-- Sóng -->
+    <svg class="footer-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,64L60,74.7C120,85,240,107,360,112C480,117,600,107,720,85.3C840,64,960,32,1080,42.7C1200,53,1320,107,1380,133.3L1440,160L1440,0L1380,0C1320,0,1200,0,1080,0C960,0,840,0,720,0C600,0,480,0,360,0C240,0,120,0,60,0L0,0Z" />
+    </svg>
+
+    <div class="footer-container container">
+        <!-- Cột 1 -->
+        <div class="footer-col">
+            <img src="@(Url.Content("~/Pictures/logo.png"))" alt="SmartTech Logo" class="footer-logo" />
+            <div class="ai-badge" role="note">
+                <span class="ai-chip"></span>
+                SmartTech • AI Lab <span class="ai-dot"></span>
+            </div>
+
+            <h4>GIỚI THIỆU</h4>
+            <p><b>SMARTTECH</b> – cung cấp giải pháp công nghệ thông minh cho doanh nghiệp.</p>
+
+            <p class="line">
+                <span class="ico">
+                    <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" /></svg>
+                </span>
+                200/1 Phan Đăng Lưu, Q.Phú Nhuận, HCMC
+            </p>
+            <p class="line">
+                <span class="ico">
+                    <svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1.2 1.2 0 0 1 1.3-.3c1 .4 2 .6 3 .7a1.2 1.2 0 0 1 1.1 1.2V20a1.2 1.2 0 0 1-1.2 1.2A18.6 18.6 0 0 1 3 6.2 1.2 1.2 0 0 1 4.2 5H7a1.2 1.2 0 0 1 1.2 1.1c.1 1 .3 2 .7 3 .1.5 0 1-.3 1.3l-2 2.4z" /></svg>
+                </span>
+                028-7300-3603 • 1900-633-603
+            </p>
+            <p class="line">
+                <span class="ico">
+                    <svg viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5L4 8V6l8 5 8-5v2z" /></svg>
+                </span>
+                sales@smarttechco.com.vn
+            </p>
+
+            <div class="curiosity" aria-live="polite">
+                <span class="dot"></span>
+                <span id="curText">Giải pháp cảm biến • kho lạnh • chuẩn audit</span>
+            </div>
+
+            <div class="socials" aria-label="Liên kết mạng xã hội">
+                <a aria-label="Facebook" href="https://www.facebook.com/Smarttechnologyandtradingco.Ltd" target="_blank" rel="noreferrer">
+                    <svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7h-2.5V12h2.5V9.7c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.2c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.45 2.9h-2.35v7A10 10 0 0 0 22 12z" /></svg>
+                </a>
+                <a aria-label="YouTube"
+                   href="https://www.youtube.com/@@CONGNGHETHONGMINH_SMARTTECH"
+                   target="_blank" rel="noreferrer">
+                    <svg viewBox="0 0 24 24"><path d="M23.5 7.1a3 3 0 0 0-2.1-2.1C19.6 4.5 12 4.5 12 4.5s-7.6 0-9.4.5a3 3 0 0 0-2.1 2.1A31 31 0 0 0 0 12a31 31 0 0 0 .5 4.9 3 3 0 0 0 2.1 2.1C4.4 19.5 12 19.5 12 19.5s7.6 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-4.9zM9.8 15.3V8.7l6.2 3.3-6.2 3.3z" /></svg>
+                </a>
+            </div>
+        </div>
+
+        <!-- Cột 2 -->
+        <div class="footer-col">
+            <h4>SMARTTECH VIETNAM</h4>
+            <div class="video-embed">
+                <iframe src="https://www.youtube-nocookie.com/embed/INcqElwWCzo?rel=0"
+                        title="SmartTech Vietnam"
+                        loading="lazy"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowfullscreen>
+                </iframe>
+            </div>
+            <div class="hotline">
+                <span>Hotline:</span> <strong>0903.444.073 • 0988.527.375</strong>
+            </div>
+        </div>
+
+        <!-- Cột 3 -->
+        <div class="footer-col">
+            <h4>LIÊN KẾT NHANH</h4>
+            <ul class="quick-links">
+                <li><a href="https://smarttechco.com.vn/">Trang chủ</a></li>
+                <li><a href="https://smarttechco.com.vn/About.aspx">Về SmartTech</a></li>
+                <li><a href="https://smarttechco.com.vn/Product.aspx">Sản phẩm</a></li>
+                <li><a href="https://smarttechco.com.vn/Contact.aspx">Liên hệ</a></li>
+                <li><a asp-controller="Home" asp-action="Privacy">Chính sách bảo mật</a></li>
+            </ul>
+        </div>
+
+        <!-- Cột 4 -->
+        <div class="footer-col">
+            <h4>ĐỐI TÁC CHIẾN LƯỢC</h4>
+            <div class="logos-marquee" aria-label="Đối tác chiến lược">
+                <div class="logos-track">
+                    <a href="https://logtag.com/" target="_blank" rel="noreferrer" class="partner-card" title="LogTag Online">
+                        <img src="@(Url.Content("~/Pictures/LogTagOnline.png"))" alt="LogTag Online" />
+                        <span class="partner-name">LogTag Online</span>
+                    </a>
+                    <a href="https://smarttechco.com.vn/" target="_blank" rel="noreferrer" class="partner-card" title="SmartTech">
+                        <img src="@(Url.Content("~/Pictures/logo.png"))" alt="SmartTech" />
+                        <span class="partner-name">SmartTech</span>
+                    </a>
+                    <!-- lặp lần 2 để chạy liên tục -->
+                    <a href="https://logtag.com/" target="_blank" rel="noreferrer" class="partner-card" title="LogTag Online">
+                        <img src="@(Url.Content("~/Pictures/LogTagOnline.png"))" alt="LogTag Online" />
+                        <span class="partner-name">LogTag Online</span>
+                    </a>
+                    <a href="https://smarttechco.com.vn/" target="_blank" rel="noreferrer" class="partner-card" title="SmartTech">
+                        <img src="@(Url.Content("~/Pictures/logo.png"))" alt="SmartTech" />
+                        <span class="partner-name">SmartTech</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- đáy -->
+    <div class="footer-bottom">
+        <p>
+            © @year <b>SMARTTECH</b>. All rights reserved.
+            <span class="uptime">
+                <span class="ai-dot"></span> <span id="aiUptime">AI-Uptime</span>
+            </span>
+        </p>
+    </div>
+
+    <!-- back to top -->
+    <button id="backTop" class="back-to-top" aria-label="Lên đầu trang" title="Lên đầu trang">↑</button>
+</footer>
+
+@section Scripts {
+    <script>
+        (function () {
+            // đổi câu gợi ý
+            const tips = [
+                "Giải pháp cảm biến • kho lạnh • chuẩn audit",
+                "Tối ưu cảnh báo vượt ngưỡng cho từng thiết bị",
+                "Realtime + báo cáo PDF ngay trên dashboard",
+                "Tích hợp LogTag Online & nội bộ chỉ 1 chạm",
+                "SignalR realtime • dữ liệu cập nhật tức thì không reload",
+                "Xuất báo cáo PDF/Excel chỉ với 1 click",
+                "Giao diện dashboard responsive • chạy mượt trên mọi thiết bị",
+                "SmartTech Lab • tối ưu dữ liệu & phân tích thông minh"
+            ];
+            let idx = 0;
+            const cur = document.getElementById('curText');
+            setInterval(() => { idx = (idx + 1) % tips.length; if (cur) cur.textContent = tips[idx]; }, 4200);
+
+            // đồng hồ
+            const up = document.getElementById('aiUptime');
+            setInterval(() => { if (up) up.textContent = new Date().toLocaleTimeString(); }, 1000);
+
+            // nút back-to-top
+            const btn = document.getElementById('backTop');
+            const onScroll = () => btn && btn.classList.toggle('show', window.scrollY > 300);
+            window.addEventListener('scroll', onScroll); onScroll();
+            btn && btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+        })();
+    </script>
+}

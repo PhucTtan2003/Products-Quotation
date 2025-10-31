@@ -1,0 +1,639 @@
+﻿@model Quote
+@using System.Globalization
+@using BaoGia.Quote.Models
+@{
+    Layout = null;
+
+    var enUS = CultureInfo.GetCultureInfo("en-US");
+    var viVN = CultureInfo.GetCultureInfo("vi-VN");           // <-- thêm
+    string Money(decimal v) => string.Format(enUS, "{0:N2}", v);
+    string Safe(string? s) => string.IsNullOrWhiteSpace(s) ? "" : s.Trim();
+
+    // <-- thêm: formatter theo mệnh giá
+    string MoneyC(decimal v, string cur)
+    {
+        cur = (cur ?? "USD").ToUpperInvariant();
+        switch (cur)
+        {
+            case "VND": return string.Format(viVN, "{0:N0}", v) + " VND";
+            case "USD": return string.Format(enUS, "{0:N2}", v) + " USD";
+            case "HKD": return string.Format(enUS, "{0:N2}", v) + " HKD";
+            default: return string.Format(enUS, "{0:N2}", v) + " " + cur;
+        }
+    }
+
+    var items = Model?.Items ?? new List<QuoteItem>();
+
+    decimal subtotal = items.Sum(i => i.UnitPrice * i.Quantity * (1 - i.DiscountPercent / 100m));
+    decimal tax = items.Sum(i => (i.UnitPrice * i.Quantity * (1 - i.DiscountPercent / 100m)) * i.TaxRate / 100m);
+    decimal grand = subtotal + tax;
+
+    var currency = (Model?.Currency ?? "USD").ToUpperInvariant();
+    var qDate = (Model?.QuoteDate == default) ? DateTime.Now : Model!.QuoteDate;
+    var customerCode = Safe(Model?.CustomerCode);
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Quotation — Sensitech</title>
+    <style>
+        :root {
+            --ink: #111827;
+            --muted: #475569;
+            --line: #cbd5e1;
+            --brand: #0f52ba;
+            --accent: #2563eb;
+            --bg: #ffffff;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 12.5px;
+            color: var(--ink);
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        td, th {
+            vertical-align: top;
+        }
+
+        .right {
+            text-align: right;
+        }
+
+        .center {
+            text-align: center;
+        }
+
+        .bold {
+            font-weight: 700;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        .mt10 {
+            margin-top: 10px;
+        }
+
+        .mt15 {
+            margin-top: 15px;
+        }
+
+        .mt20 {
+            margin-top: 20px;
+        }
+
+        /* HEADER */
+        .head {
+            border-bottom: 2px solid var(--line);
+            padding-bottom: 6px;
+        }
+
+            .head td {
+                vertical-align: middle;
+            }
+
+            .head img {
+                height: 55px;
+            }
+
+            .head .title {
+                text-align: center;
+                font-weight: 800;
+                font-size: 16.5px;
+                letter-spacing: .5px;
+            }
+
+        /* COMPANY + META */
+        .meta {
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            margin-top: 8px;
+        }
+
+            .meta td {
+                padding: 8px;
+            }
+
+            .meta .company {
+                width: 65%;
+                border-right: 1px solid var(--line);
+                line-height: 1.4;
+                font-size: 16px;
+            }
+
+            .meta .details {
+                width: 35%;
+            }
+
+            .meta table.inner td {
+                border-bottom: 3px solid #2d3b55;
+                padding: 5px 8px;
+                border: 3px solid #2d3b55;
+                text-align: center;
+                vertical-align: middle;
+                font-size: 18px;
+            }
+
+            .meta table.inner tr:last-child td {
+                /* border-bottom: none; */
+            }
+
+            .meta table.inner td:first-child {
+                background: #7b8bb1;
+                font-weight: 600;
+                width: 40%;
+                font-size: 18px;
+                text-align: center;
+                vertical-align: middle;
+            }
+
+        /* INFO CARDS */
+        .cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .card {
+            border: 3px solid #2d3b55;
+            border-radius: 6px;
+            padding: 8px 10px;
+        }
+
+            .card b.label {
+                display: block;
+                font-size: 13px;
+                margin-bottom: 6px;
+            }
+
+        /* === Terms row (wkhtmltopdf safe) === */
+        .terms-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 6px;
+            margin-top: 10px;
+        }
+
+            .terms-table td {
+                background: #7b8bb1;
+                border: 3px solid #2d3b55;
+                border-radius: 6px;
+                padding: 6px 8px;
+                vertical-align: middle;
+                text-align: center;
+                line-height: 1;
+                width: 20%; /* 5 cột đều nhau */
+                font-size: 18px;
+            }
+
+            .terms-table b {
+                display: block;
+                margin-bottom: 3px;
+                font-size: 18px;
+            }
+
+
+        /* ITEMS TABLE */
+        .goodtbl {
+            margin-top: 12px;
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto; /* cho phép co giãn tự nhiên theo nội dung */
+        }
+
+            .goodtbl th {
+                background: #7b8bb1;
+                border: 3px solid #2d3b55;
+                font-weight: 700;
+                text-align: center;
+                padding: 8px 6px;
+                font-size: 18px;
+                vertical-align: middle;
+            }
+
+            .goodtbl td {
+                border: 3px solid #2d3b55;
+                padding: 8px 6px;
+                font-size: 18px;
+                text-align: center; /* căn giữa ngang */
+                vertical-align: middle; /* căn giữa dọc */
+                word-wrap: break-word; /* tự xuống dòng nếu quá dài */
+                overflow-wrap: break-word;
+            }
+
+            /* Hàng nền xen kẽ nhẹ */
+            .goodtbl tbody tr:nth-child(odd) td {
+                background: #fbfdff;
+            }
+
+            /* Cho phép mô tả dài tự động co dãn */
+            .goodtbl .col-desc {
+                width: auto;
+                white-space: normal;
+                word-break: break-word;
+            }
+
+            /* Cột số gọn */
+            .goodtbl .col-line {
+                width: 6%;
+                white-space: nowrap;
+            }
+
+            .goodtbl .col-qty {
+                width: 10%;
+                white-space: nowrap;
+            }
+
+            .goodtbl .col-price {
+                width: 14%;
+                white-space: nowrap;
+                text-align: right;
+            }
+
+            .goodtbl .col-amount {
+                width: 16%;
+                white-space: nowrap;
+                text-align: right;
+            }
+
+        /* Nếu muốn viền nét đứt thay vì liền — chỉ cần đổi dòng dưới */
+        /* border: 3px dashed #2d3b55; */
+
+
+        /* TOTALS */
+        .totals {
+            width: 40%;
+            margin-left: auto;
+            margin-top: 8px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+        }
+
+            .totals td {
+                padding: 7px 9px;
+                /* border-bottom: 3px dashed var(--line); */
+                border: 3px dashed #2d3b55;
+                text-align: center; /* căn giữa ngang */
+                vertical-align: middle;
+                font-size: 18px;
+            }
+
+            .totals tr:last-child td {
+                /* border-bottom: none; */
+                font-size: 18px;
+            }
+
+            .totals .lbl {
+                background: #7b8bb1;
+                font-weight: 600;
+                width: 55%;
+                font-size: 18px;
+                border: 3px solid #2d3b55;
+                text-align: center;
+                vertical-align: middle;
+            }
+
+            .totals .grand {
+                font-weight: 800;
+                background: #f8fbff;
+            }
+
+        /* ===== BANK SECTION (print-only) ===== */
+        .bank {
+            margin-top: 20px;
+            padding: 12px 16px;
+            border: 1px solid #d0d8e0;
+            border-radius: 8px;
+            background: linear-gradient(180deg,#f9fafc 0%,#f1f5f9 100%);
+            box-shadow: 0 1px 3px rgba(0,0,0,.07);
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        .bank-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #0b4d75;
+            text-align: center;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+        }
+
+        .bank-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 6px;
+        }
+
+            .bank-table td {
+                padding: 6px 8px;
+                font-size: 16px;
+                vertical-align: top;
+                border-bottom: 1px dashed #ccd5e0;
+            }
+
+                .bank-table td:first-child {
+                    width: 34%;
+                    font-weight: 600;
+                    color: #003d6b;
+                }
+
+                .bank-table td:last-child {
+                    color: #222;
+                }
+
+        .seller-note {
+            margin-top: 10px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 15px;
+            color: #0b4d75;
+            letter-spacing: .4px;
+            text-transform: uppercase;
+        }
+
+
+        /* SIGN */
+        .sign {
+            width: 100%;
+            margin-top: 18px;
+            text-align: center;
+        }
+
+            .sign td {
+                vertical-align: top;
+                padding-top: 0;
+            }
+
+            .sign .title {
+                font-weight: 700;
+                font-size: 13.5px;
+                /* đã có padding-bottom: 4px; nếu muốn rộng hơn thì tăng khoảng cách bằng sig-gap */
+            }
+
+        .sig-gap {
+            height: 130px; /* <-- khoảng trống giữa title và đường gạch */
+        }
+
+        .sign .line {
+            height: 1px;
+            background: #333;
+            width: 70%;
+            margin: 0 auto 8px; /* khoảng dưới đường gạch */
+        }
+
+        .sign .small {
+            font-size: 11.5px;
+            color: #333;
+            font-style: italic;
+        }
+
+
+        /* FOOTER */
+        .footer {
+            margin-top: 14px;
+            font-size: 11.5px;
+            color: #374151;
+        }
+
+        @@page {
+            size: A4;
+            margin: 12mm;
+        }
+        /* === Two-column address (wkhtmltopdf-safe) === */
+        /* === Two-column address with outer border === */
+        .addr-grid {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            border: 1px solid var(--line); /* khung ngoài */
+        }
+
+            .addr-grid td {
+                width: 50%;
+                vertical-align: top;
+                border: 2px solid var(--line);
+                padding: 10px 12px;
+                font-size: 18px;
+                border: 3px solid #374151;
+            }
+
+                .addr-grid td:first-child {
+                    border-left: none; /* bỏ viền giữa hai ô */
+                    border: 3px solid #374151;
+                }
+
+        .addr-card b.label {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .sig-sign-space {
+            height: 100px;
+        }
+
+        .currency-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #e6eefc;
+            border: 1px solid #c9d7f5;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+    <table class="head" width="100%">
+        <tr>
+            <td style="width:25%;">
+                <img src="@Url.Content("~/Pictures/logo.png")" alt="Carrier Logo" />
+            </td>
+            <td class="title">Bảng Báo Giá </td>
+            <td style="width:25%; text-align:right;">
+               
+            </td>
+        </tr>
+    </table>
+
+    <table class="meta" width="100%">
+        <tr>
+            <td class="company">
+                <b>SmartTech Việt Nam</b><br />
+                Showroom & Trung Tâm CSKH:<br />
+                200/1 Phan Đăng Lưu, P.3, Q. Phú Nhuận, TP. Hồ Chí Minh<br />
+                Tel: (028) 7300 3603 / 1900 633 603<br />
+                Fax: (+84.28) 3990.0677<br />
+            </td>
+
+            <td class="details">
+                <table class="inner">
+                    <tr><td>Date</td><td>@qDate.ToString("d-MMM-yyyy", enUS)</td></tr>
+                    <tr><td>Quotation No.</td><td>@Safe(Model?.QuoteCode)</td></tr>
+                    <tr><td>Customer</td><td>@customerCode</td></tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <table class="addr-grid">
+        <tr>
+            <td>
+                <b class="label">Bill to</b>
+                <div><b>Attn:</b> @Safe(Model?.ReceiverAttention)</div>
+                <div><b>Tel:</b> @Safe(Model?.ReceiverPhone)</div>
+                <div><b>Email:</b> @Safe(Model?.ReceiverEmail)</div>
+                <div><b>Address:</b> @Safe(Model?.ReceiverAddress)</div>
+            </td>
+            <td>
+                <b class="label">Ship to</b>
+                <div><b>Attn:</b> @Safe(Model?.ReceiverAttention)</div>
+                <div><b>Tel:</b> @Safe(Model?.ReceiverPhone)</div>
+                <div><b>Email:</b> @Safe(Model?.ReceiverEmail)</div>
+                <div><b>Address:</b> @Safe(Model?.ReceiverAddress)</div>
+            </td>
+        </tr>
+    </table>
+
+
+    <hr style="border:2px dashed #2d3b55" />
+    <table class="terms-table">
+        <tr>
+            <td>
+                <b>Validity</b>
+                Valid for @Model.ValidityValue @Model.ValidityUnit
+            </td>
+            <td>
+                <b>Payment Terms</b>
+                @Safe(Model?.PaymentTerms)
+            </td>
+            <td>
+                <b>Shipment Terms</b>
+                @Safe(Model?.ShipmentTerms)
+            </td>
+            <td>
+                <b>Delivery</b>
+                @Safe(Model?.DeliveryTerms)
+            </td>
+            <td>
+                <b>Currency</b>
+                <span class="currency-badge">@currency</span>
+            </td>
+        </tr>
+    </table>
+    <hr style="border:2px dashed #2d3b55" />
+
+    <table class="goodtbl">
+        <thead>
+            <tr>
+                <th>No.</th>
+                <th>Description</th>
+                <th>Order Qty</th>
+                <th>Unit Price</th>
+                <th>Amount (@currency)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{
+                int i = 1;
+                foreach (var it in items)
+                {
+                    var line = it.UnitPrice * it.Quantity * (1 - it.DiscountPercent / 100m);
+                    // Gộp Model + Description
+                    var desc = string.Join(" — ", new[] { Safe(it.Model), Safe(it.Description) }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                    <tr>
+                        <td class="center">@i</td>
+                        <td>@Html.Raw(desc.Replace("\n", "<br/>"))</td>
+                        <td class="center">@it.Quantity</td>
+                        <td class="num">@MoneyC(it.UnitPrice, currency)</td>   <!-- đổi -->
+                        <td class="num">@MoneyC(line, currency)</td>           <!-- đổi -->
+                    </tr>
+                    i++;
+                }
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="4" class="right"><b>Total</b></td>
+                <td class="num"><b>@MoneyC(grand, currency)</b></td>         <!-- đổi -->
+            </tr>
+        </tfoot>
+    </table>
+
+
+    <div class="totals">
+        <table>
+            <tr><td class="lbl">Subtotal</td><td class="num">@MoneyC(subtotal, currency)</td></tr>  <!-- đổi -->
+            <tr><td class="lbl">Tax</td><td class="num">@MoneyC(tax, currency)</td></tr>            <!-- đổi -->
+            <tr><td class="lbl grand">Grand Total</td><td class="num grand">@MoneyC(grand, currency)</td></tr> <!-- đổi -->
+        </table>
+    </div>
+    <br />
+    <hr style="border:2px dashed #2d3b55" />
+    <!-- BANK (print-only, bilingual) -->
+    <div class="bank">
+        <div class="bank-title">Bank Information / Thông tin Ngân hàng</div>
+        <table class="bank-table">
+            <tr>
+                <td><b>Banker / Ngân hàng:</b></td>
+                <td>Vietcombank – Phú Nhuận Branch</td>
+            </tr>
+            <tr>
+                <td><b>Address / Địa chỉ:</b></td>
+                <td>200/1 Phan Đăng Lưu, P.3, Q. Phú Nhuận, TP. Hồ Chí Minh</td>
+            </tr>
+            <tr>
+                <td><b>Account Number / Số TK:</b></td>
+                <td>0071001234567 (VND) | 0071376543210 (USD)</td>
+            </tr>
+            <tr>
+                <td><b>Swift Code:</b></td>
+                <td>BFTVVNVX007</td>
+            </tr>
+            <tr>
+                <td><b>Account Name / Chủ TK:</b></td>
+                <td>CÔNG TY TNHH CÔNG NGHỆ THÔNG MINH (SMARTTECH CO., LTD)</td>
+            </tr>
+        </table>
+        <div class="seller-note">For the SELLER – Dành cho bên Bán</div>
+    </div>
+
+    <table class="sign">
+        <tr>
+            <td>
+                <div class="title">For the SELLER</div>
+                <div class="sig-gap"></div>
+                <div class="line"></div>
+                <div class="small">Prepared by: @Safe(Model?.SenderRepresentative)</div>
+            </td>
+
+            <td>
+                <div class="title">For the BUYER</div>
+                <div class="sig-gap"></div>
+                <div class="line"></div>
+                <div class="small">Authorized Signature</div>
+            </td>
+        </tr>
+    </table>
+
+
+    <div class="footer">
+        Subject to standard Sensitech Terms and Conditions. Quote is valid for @Model.ValidityValue @Model.ValidityUnit from the date of issue; thereafter, prices may change without prior notice.
+    </div>
+</body>
+</html>

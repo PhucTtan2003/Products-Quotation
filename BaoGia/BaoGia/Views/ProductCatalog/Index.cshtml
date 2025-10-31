@@ -1,0 +1,378 @@
+﻿@using BaoGia.Product.Models;
+@model IEnumerable<ProductCatalog>
+@{
+    ViewData["Title"] = "Danh sách sản phẩm";
+}
+
+@functions {
+    string ZZ(string? s) => string.IsNullOrWhiteSpace(s) ? "__" : s!;
+    string ZDT(DateTime dt) => dt == default ? "__" : dt.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+
+    string PriceText(decimal? price, string? cur)
+        => price.HasValue ? (string.IsNullOrWhiteSpace(cur) ? $"{price.Value:N0}" : $"{price.Value:N0} {cur}") : "__";
+
+    // Lấy ảnh đầu tiên từ Images[] hoặc ImageUrls
+    string? FirstImage(ProductCatalog p)
+    {
+        if (p?.Images != null && p.Images.Length > 0) return p.Images[0];
+        if (!string.IsNullOrWhiteSpace(p?.ImageUrls))
+        {
+            var parts = p.ImageUrls.Split(new[] { ',', ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)
+                                   .Select(s => s.Trim().Trim('"', '\''))
+                                   .Where(s => !string.IsNullOrWhiteSpace(s));
+            var first = parts.FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(first))
+            {
+                if (first.StartsWith("http", StringComparison.OrdinalIgnoreCase) ||
+                    first.StartsWith("//") || first.StartsWith("/") ||
+                    first.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+                    return first;
+                return "/" + first; // relative
+            }
+        }
+        return null;
+    }
+
+    string StatusClass(string? s)
+    {
+        s = (s ?? "").Trim().ToLowerInvariant();
+        if (s.Contains("out") || s.Contains("hết") || s.Contains("sold")) return "badge-soft-danger";
+        if (s.Contains("pre") || s.Contains("đặt")) return "badge-soft-warning";
+        // mặc định coi như còn hàng
+        return "badge-soft-success";
+    }
+}
+
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+<style>
+    /* ===== Hero ===== */
+    .index-hero {
+        border-radius: 20px;
+        padding: 18px 20px;
+        color: #fff;
+        position: relative;
+        overflow: hidden;
+        background: radial-gradient(1200px 400px at 20% -20%, rgba(56,189,248,.25), transparent 60%), radial-gradient(1000px 300px at 100% 0%, rgba(99,102,241,.25), transparent 60%), linear-gradient(135deg,#0ea5e9 0%,#6366f1 100%);
+        box-shadow: 0 22px 50px rgba(2,6,23,.25);
+    }
+
+        .index-hero:after {
+            
+            position: absolute;
+            right: -70px;
+            top: -70px;
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.12);
+            filter: blur(2px);
+        }
+
+    .hero-title {
+        font-weight: 800;
+        letter-spacing: .3px;
+        text-shadow: 0 8px 24px rgba(0,0,0,.2)
+    }
+
+    /* ===== Frame (gradient border 1px) ===== */
+    .frame-wrap {
+        background: linear-gradient(120deg,#60a5fa,#a78bfa 45%,#34d399);
+        padding: 1px;
+        border-radius: 18px;
+        box-shadow: 0 10px 30px rgba(2,6,23,.12)
+    }
+
+    .frame {
+        background: rgba(255,255,255,.96);
+        backdrop-filter: blur(8px);
+        border-radius: 17px
+    }
+
+    /* ===== Toolbar ===== */
+    .toolbar {
+        display: flex;
+        gap: .75rem;
+        flex-wrap: wrap;
+        align-items: center
+    }
+
+    .searchbox {
+        position: relative;
+        flex: 1 1 280px
+    }
+
+        .searchbox input {
+            padding-left: 36px;
+            border-radius: 12px;
+            border-color: #e2e8f0;
+        }
+
+            .searchbox input:focus {
+                border-color: #6366f1;
+                box-shadow: 0 0 0 .25rem rgba(99,102,241,.15)
+            }
+
+        .searchbox .icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: .6
+        }
+
+    /* ===== Table polish ===== */
+    .table-wrap {
+        overflow: auto;
+        border-radius: 16px;
+        border: 1px solid rgba(15,23,42,.06)
+    }
+
+    .table thead th {
+        position: sticky;
+        top: 0;
+        background: #0f172a;
+        color: #fff;
+        z-index: 1
+    }
+
+    .table tbody tr {
+        transition: background .18s ease, transform .06s ease
+    }
+
+        .table tbody tr:hover {
+            background: rgba(99,102,241,.06)
+        }
+
+    .cell-name {
+        display: flex;
+        align-items: center;
+        gap: .75rem
+    }
+
+    .thumb {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        overflow: hidden;
+        flex: 0 0 48px;
+        border: 1px solid rgba(15,23,42,.08);
+        background: #f8fafc
+    }
+
+        .thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block
+        }
+
+    .badge-soft-success {
+        color: #14532d;
+        background: rgba(16,185,129,.15);
+        border: 1px solid rgba(16,185,129,.3)
+    }
+
+    .badge-soft-warning {
+        color: #92400e;
+        background: rgba(245,158,11,.15);
+        border: 1px solid rgba(245,158,11,.3)
+    }
+
+    .badge-soft-danger {
+        color: #7f1d1d;
+        background: rgba(239,68,68,.15);
+        border: 1px solid rgba(239,68,68,.3)
+    }
+
+    .badge-soft {
+        padding: .25rem .5rem;
+        border-radius: 999px;
+        font-weight: 600
+    }
+
+    .actions .btn {
+        padding: .25rem .5rem
+    }
+
+    /* Empty */
+    .empty {
+        padding: 32px;
+        text-align: center;
+        color: #64748b
+    }
+</style>
+
+<div class="container py-4">
+
+    <!-- HERO -->
+    <div class="index-hero mb-3 d-flex align-items-center justify-content-between gap-3">
+        <div>
+            <h2 class="hero-title mb-1">@ViewData["Title"]</h2>
+            <div class="opacity-75">Quản lý, chỉnh sửa và xoá sản phẩm. Tìm nhanh theo tên/model/brand.</div>
+        </div>
+        <a asp-controller="ProductCatalog" asp-action="Create" class="btn btn-light fw-semibold">
+            + Thêm sản phẩm
+        </a>
+
+    </div>
+
+    @if (TempData["ok"] != null)
+    {
+        <div class="alert alert-success shadow-sm">@TempData["ok"]</div>
+    }
+    @if (TempData["err"] != null)
+    {
+        <div class="alert alert-danger shadow-sm">@TempData["err"]</div>
+    }
+
+    <!-- FRAME -->
+    <div class="frame-wrap">
+        <div class="frame p-3 p-md-4">
+
+            <!-- Toolbar -->
+            <div class="toolbar mb-3">
+                <div class="searchbox">
+                    <span class="icon">🔎</span>
+                    <input id="filterInput" class="form-control" placeholder="Tìm theo tên / model / thương hiệu / trạng thái..." />
+                </div>
+                <div class="text-muted small ms-auto">
+                    Tổng: <strong>@(Model?.Count() ?? 0)</strong> sản phẩm
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-wrap">
+                <table class="table table-hover align-middle mb-0" id="productTable">
+                    <thead>
+                        <tr>
+                            <th style="min-width:260px">Sản phẩm</th>
+                            <th>Model</th>
+                            <th>Thương hiệu</th>
+                            <th>Giá</th>
+                            <th>Trạng thái</th>
+                            <th>Ngày tạo</th>
+                            <th class="text-end" style="min-width:170px">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var p in Model)
+                            {
+                                var img = FirstImage(p);
+                                <tr data-search="@($"{p.Name} {p.Model} {p.Brand} {p.Status}".ToLowerInvariant())">
+                                    <td>
+                                        <div class="cell-name">
+                                            <div class="thumb">
+                                                @if (!string.IsNullOrWhiteSpace(img))
+                                                {
+                                                    <img src="@img" alt="thumb" loading="lazy" />
+                                                }
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold">@ZZ(p.Name)</div>
+                                                <div class="text-muted small">@ZZ(p.Category)</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>@ZZ(p.Model)</td>
+                                    <td>@ZZ(p.Brand)</td>
+                                    <td class="fw-semibold">@PriceText(p.Price, p.Currency)</td>
+                                    <td>
+                                        <span class="badge-soft @StatusClass(p.Status) badge-soft">@ZZ(p.Status)</span>
+                                    </td>
+                                    <td>@ZDT(p.CreatedAt)</td>
+                                    <td class="text-end actions">
+                                        <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-info me-1">Chi tiết</a>
+                                        <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary me-1">Sửa</a>
+
+                                        <!-- Trigger modal -->
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#deleteModal"
+                                                data-id="@p.Id"
+                                                data-name="@p.Name">
+                                            Xoá
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr><td colspan="7" class="empty">Chưa có sản phẩm nào.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal xác nhận xóa -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="deleteForm" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel">Xác nhận xóa sản phẩm</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    Bạn có chắc muốn xóa: <strong class="product-name"></strong>?
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" id="hardDeleteCheck">
+                        <label class="form-check-label" for="hardDeleteCheck">Xóa vĩnh viễn (không thể khôi phục)</label>
+                    </div>
+                    <input type="hidden" name="hard" id="hardField" value="false" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-danger">Xóa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // --- Live filter ---
+        const filterInput = document.getElementById('filterInput');
+        const table = document.getElementById('productTable');
+        const rows = () => table.querySelectorAll('tbody tr');
+
+        function applyFilter() {
+            const q = (filterInput.value || '').toLowerCase().trim();
+            rows().forEach(tr => {
+                const hay = tr.getAttribute('data-search') || '';
+                tr.style.display = hay.includes(q) ? '' : 'none';
+            });
+        }
+        filterInput.addEventListener('input', applyFilter);
+
+        // --- Delete modal wiring ---
+        const deleteModalEl = document.getElementById('deleteModal');
+        deleteModalEl.addEventListener('show.bs.modal', event => {
+            const button = event.relatedTarget;
+            const id = button.getAttribute('data-id');
+            const name = button.getAttribute('data-name') || '(không tên)';
+
+            deleteModalEl.querySelector('.product-name').textContent = name;
+
+            const form = document.getElementById('deleteForm');
+            form.action = '@Url.Action("Delete", "ProductCatalog")' + '/' + id;
+
+            document.getElementById('hardDeleteCheck').checked = false;
+            document.getElementById('hardField').value = 'false';
+        });
+
+        document.getElementById('hardDeleteCheck').addEventListener('change', function(){
+            document.getElementById('hardField').value = this.checked ? 'true' : 'false';
+        });
+    </script>
+}

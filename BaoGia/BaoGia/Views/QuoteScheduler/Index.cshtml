@@ -1,0 +1,613 @@
+﻿@model IEnumerable<BaoGia.Quote.Models.QuoteScheduler>
+@{
+    ViewData["Title"] = "Danh sách lịch hẹn báo giá";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    long total = ViewBag.Total ?? 0;
+    int page = ViewBag.Page ?? 1;
+    int pageSize = ViewBag.PageSize ?? 100;
+    int pageCount = (int)Math.Ceiling(total / (double)pageSize);
+    var totalDisplay = total > 0 ? total : (Model?.Count() ?? 0);
+}
+
+<div class="container py-5 employee-dashboard fire-theme">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <div class="hdr-chip shadow-sm">
+                <i class="bi bi-calendar2-week"></i>
+            </div>
+            <div>
+                <h2 class="fw-bold mb-0 title-flare">Danh sách lịch hẹn</h2>
+                <div class="small text-muted mt-1">
+                    Tổng <b>@totalDisplay</b>
+                    @if (total > 0) { <text> • Trang <b>@(page)</b>/<b>@(pageCount == 0 ? 1 : pageCount)</b></text> }
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="btn btn-primary btn-pill btn-neo ripple" asp-action="AdminCreate">
+                <i class="bi bi-person-plus me-1"></i> Tạo lịch cho nhân viên
+            </a>
+            <a class="btn btn-outline-secondary btn-pill ripple" href="/AdminQuote/Index">
+                <i class="bi bi-table me-1"></i> Danh sách báo giá
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Ok"] != null) { <div class="alert alert-success shadow-sm mb-3">@TempData["Ok"]</div> }
+    @if (TempData["Err"] != null) { <div class="alert alert-danger shadow-sm mb-3">@TempData["Err"]</div> }
+
+    <!-- Card -->
+    <div class="card neo-card p-3">
+        <!-- Toolbar -->
+        <div class="row g-2 align-items-center mb-3">
+            <div class="col-12 col-lg-7 d-flex flex-wrap gap-2">
+                <div class="input-group input-group-sm toolbar-input flex-grow-1">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input id="qSearch" type="text" class="form-control" placeholder="Tìm tiêu đề, khách hàng, người được giao…">
+                </div>
+
+                <select id="qStatus" class="form-select form-select-sm w-auto chip-select">
+                    <option value="">Trạng thái: Tất cả</option>
+                    <option value="Đang chờ">Đang chờ</option>
+                    <option value="Quá hạn">Quá hạn</option>
+                    <option value="Đã chạy">Đã chạy</option>
+                </select>
+
+                <select id="qTemplate" class="form-select form-select-sm w-auto chip-select">
+                    <option value="">Mẫu: Tất cả</option>
+                    <option value="Default">Default</option>
+                    <option value="Sensitech">Sensitech</option>
+                    <option value="STT">STT</option>
+                </select>
+            </div>
+
+            <div class="col-12 col-lg-5 text-lg-end">
+                <span class="stat-pill bg-wait">Chờ <b id="count-wait">0</b></span>
+                <span class="stat-pill bg-late">Quá hạn <b id="count-late">0</b></span>
+                <span class="stat-pill bg-done">Đã chạy <b id="count-done">0</b></span>
+            </div>
+        </div>
+
+        <!-- ========= DESKTOP/TABLET TABLE ========= -->
+        <div class="table-responsive d-none d-md-block">
+            <table id="scheduleTable" class="table align-middle table-hover mb-0 pretty-table">
+                <thead class="table-sticky">
+                    <tr>
+                        <th>Tiêu đề</th>
+                        <th>Khách hàng</th>
+                        <th style="min-width:160px">Thời gian</th>
+                        <th>Mẫu/Code</th>
+                        <th>Giao cho</th>
+                        <th>Trạng thái</th>
+                        <th style="min-width:120px">Tạo bởi</th>
+                        <th class="text-end" style="width:120px"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model == null || !Model.Any())
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">Chưa có lịch nào.</td></tr>
+                }
+                else
+                {
+                    foreach (var x in Model)
+                    {
+                        var whenUtc = x.ScheduledAtUtc == default ? x.ScheduledDate : x.ScheduledAtUtc;
+                        var whenLocal = whenUtc.ToLocalTime();
+                        bool isPast = whenLocal < DateTime.Now;
+                        string status = x.Executed ? "Đã chạy" : (isPast ? "Quá hạn" : "Đang chờ");
+                        string pill = x.Executed ? "pill-done" : (isPast ? "pill-late" : "pill-wait");
+
+                        var kh = string.IsNullOrWhiteSpace(x.CustomerName) ? x.CustomerId : x.CustomerName;
+                        var template = string.IsNullOrWhiteSpace(x.QuoteTemplate) ? "-" : x.QuoteTemplate;
+                        var code = string.IsNullOrWhiteSpace(x.QuoteCode) ? null : x.QuoteCode;
+
+                        <tr data-title="@x.Title"
+                            data-customer="@kh"
+                            data-for="@x.ForUser @x.ForRole"
+                            data-status="@status"
+                            data-template="@template">
+                            <td class="fw-semibold">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="row-dot @pill"></span>
+                                    <span>@x.Title</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(x.Note))
+                                { <div class="small text-muted text-truncate-2 mt-1">@x.Note</div> }
+                            </td>
+
+                            <td>
+                                @kh
+                                @if (!string.IsNullOrWhiteSpace(x.CustomerPhone) || !string.IsNullOrWhiteSpace(x.CustomerEmail))
+                                {
+                                    <div class="small text-muted">
+                                        @x.CustomerPhone
+                                        @((!string.IsNullOrWhiteSpace(x.CustomerPhone) && !string.IsNullOrWhiteSpace(x.CustomerEmail)) ? " | " : "")
+                                        @x.CustomerEmail
+                                    </div>
+                                }
+                            </td>
+
+                            <td>
+                                <span class="fw-semibold">@whenLocal:yyyy-MM-dd HH:mm</span>
+                                <div class="small text-muted">(@(whenUtc.Kind == DateTimeKind.Utc ? "UTC→Local" : "Local"))</div>
+                            </td>
+
+                            <td>
+                                <span class="badge rounded-pill badge-soft me-1">@template</span>
+                                @if (code != null)
+                                { <span class="badge rounded-pill badge-code">@code</span> }
+                            </td>
+
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(x.ForUser))
+                                { <span class="badge rounded-pill badge-for">@x.ForUser</span> }
+                                else
+                                { <span class="badge rounded-pill badge-info-soft">@x.ForRole</span> }
+                            </td>
+
+                            <td><span class="status-pill @pill">@status</span></td>
+
+                            <td>
+                                @x.CreatedBy
+                                <div class="small text-muted">@x.CreatedAt.ToLocalTime():yyyy-MM-dd</div>
+                            </td>
+
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@x.Id" title="Chi tiết"><i class="bi bi-eye"></i></a>
+                                    <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@x.Id" title="Xóa"><i class="bi bi-trash"></i></a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ========= MOBILE CARDS (<768px) ========= -->
+        <div id="mobileList" class="d-md-none">
+            @if (Model == null || !Model.Any())
+            {
+                <div class="text-center text-muted py-4">Chưa có lịch nào.</div>
+            }
+            else
+            {
+                foreach (var x in Model)
+                {
+                    var whenUtc = x.ScheduledAtUtc == default ? x.ScheduledDate : x.ScheduledAtUtc;
+                    var whenLocal = whenUtc.ToLocalTime();
+                    bool isPast = whenLocal < DateTime.Now;
+                    string status = x.Executed ? "Đã chạy" : (isPast ? "Quá hạn" : "Đang chờ");
+                    string pill = x.Executed ? "pill-done" : (isPast ? "pill-late" : "pill-wait");
+
+                    var kh = string.IsNullOrWhiteSpace(x.CustomerName) ? x.CustomerId : x.CustomerName;
+                    var template = string.IsNullOrWhiteSpace(x.QuoteTemplate) ? "-" : x.QuoteTemplate;
+                    var code = string.IsNullOrWhiteSpace(x.QuoteCode) ? null : x.QuoteCode;
+
+                    <div class="mob-card" 
+                         data-title="@x.Title" 
+                         data-customer="@kh" 
+                         data-for="@x.ForUser @x.ForRole" 
+                         data-status="@status" 
+                         data-template="@template">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="row-dot @pill"></span>
+                                <div class="fw-semibold">@x.Title</div>
+                            </div>
+                            <span class="status-pill @pill">@status</span>
+                        </div>
+
+                        <div class="text-muted small mt-1">@kh</div>
+
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <span class="badge rounded-pill badge-soft">@template</span>
+                            @if (code != null) { <span class="badge rounded-pill badge-code">@code</span> }
+                            @if (!string.IsNullOrWhiteSpace(x.ForUser))
+                            { <span class="badge rounded-pill badge-for">@x.ForUser</span> }
+                            else
+                            { <span class="badge rounded-pill badge-info-soft">@x.ForRole</span> }
+                        </div>
+
+                        <div class="mt-2">
+                            <i class="bi bi-clock me-1"></i>
+                            <b>@whenLocal:yyyy-MM-dd HH:mm</b>
+                            <span class="text-muted small">(@(whenUtc.Kind == DateTimeKind.Utc ? "UTC→Local" : "Local"))</span>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(x.CustomerPhone) || !string.IsNullOrWhiteSpace(x.CustomerEmail))
+                        {
+                            <div class="text-muted small mt-1">
+                                <i class="bi bi-person-lines-fill me-1"></i>
+                                @x.CustomerPhone
+                                @((!string.IsNullOrWhiteSpace(x.CustomerPhone) && !string.IsNullOrWhiteSpace(x.CustomerEmail)) ? " | " : "")
+                                @x.CustomerEmail
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(x.Note))
+                        {
+                            <div class="mob-note mt-2">@x.Note</div>
+                        }
+
+                        <div class="d-flex justify-content-end gap-2 mt-3">
+                            <a class="btn btn-outline-secondary btn-sm" asp-action="Details" asp-route-id="@x.Id"><i class="bi bi-eye"></i></a>
+                            <a class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@x.Id"><i class="bi bi-trash"></i></a>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- Pagination (hiển thị cả 2 layout) -->
+        @if (total > 0 && pageCount > 1)
+        {
+            <nav class="mt-3">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(page<=1 ? "disabled" : "")">
+                        <a class="page-link" href="?page=@(page-1)&pageSize=@pageSize">«</a>
+                    </li>
+                    @{
+                        int start = Math.Max(1, page - 2);
+                        int end = Math.Min(pageCount, page + 2);
+                        for (int i = start; i <= end; i++)
+                        {
+                            <li class="page-item @(i==page ? "active" : "")">
+                                <a class="page-link" href="?page=@i&pageSize=@pageSize">@i</a>
+                            </li>
+                        }
+                    }
+                    <li class="page-item @(page>=pageCount ? "disabled" : "")">
+                        <a class="page-link" href="?page=@(page+1)&pageSize=@pageSize">»</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+<style>
+    /* ===== Tokens: bám màu trang chủ (xanh nhạt, glassy) ===== */
+    :root {
+        --brand: #2f7bff; /* xanh chủ đạo */
+        --brand-2: #6bb7ff; /* xanh phụ gradient */
+        --ink: #0f172a; /* text chính */
+        --muted: #6b7280; /* text phụ */
+        --glass: rgba(255,255,255,.65);
+        --line: rgba(15,23,42,.10);
+        --shadow: 0 10px 30px rgba(15,23,42,.06);
+        --radius: 18px;
+    }
+
+    /* Nền & container đúng vibe ảnh bạn gửi */
+    .employee-dashboard.fire-theme {
+        background: linear-gradient(180deg,#eaf6ff 0%,#f7fbff 60%,#ffffff 100%);
+        color: var(--ink);
+    }
+
+    /* ===== Header chip + nút hành động ===== */
+    .hdr-chip {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 1.25rem;
+        background: linear-gradient(135deg,var(--brand),#1e63da);
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), 0 10px 24px rgba(47,123,255,.28);
+    }
+
+    .title-flare {
+        position: relative;
+        display: inline-block;
+    }
+
+        .title-flare:after {
+            content: "";
+            position: absolute;
+            left: -8px;
+            right: -8px;
+            bottom: -6px;
+            height: 6px;
+            background: linear-gradient(90deg,transparent,var(--brand),transparent);
+            filter: blur(6px);
+            opacity: .45;
+            pointer-events: none;
+        }
+
+    /* Nút primary kiểu “neo” */
+    .btn-neo {
+        border: none;
+        background: linear-gradient(90deg,var(--brand),#1e63da);
+        color: #fff;
+        box-shadow: 0 10px 20px rgba(37,99,235,.25), inset 0 0 0 1px rgba(255,255,255,.18);
+        border-radius: 14px;
+        transition: filter .12s ease, transform .12s ease;
+    }
+
+        .btn-neo:hover {
+            filter: brightness(1.03);
+            transform: translateY(-1px)
+        }
+
+    /* Nút outline khớp palette */
+    .btn-outline-secondary {
+        border-radius: 14px;
+        border-color: rgba(47,123,255,.25) !important;
+        color: #0a3b92;
+        background: #fff;
+    }
+
+        .btn-outline-secondary:hover {
+            background: #f3f8ff;
+            border-color: rgba(47,123,255,.45) !important;
+            color: #094aaf;
+        }
+
+    /* ===== Card glassy ===== */
+    .neo-card {
+        background: var(--glass);
+        backdrop-filter: saturate(140%) blur(10px);
+        border: 1px solid rgba(255,255,255,.6);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+    }
+
+    /* ===== Toolbar tìm kiếm & bộ lọc ===== */
+    .toolbar-input .input-group-text,
+    .toolbar-input .form-control {
+        border-color: var(--line);
+        border-radius: 12px;
+    }
+
+        .toolbar-input .form-control:focus {
+            border-color: #99c2ff;
+            box-shadow: 0 0 0 .2rem rgba(47,123,255,.15);
+        }
+
+    .chip-select {
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: #fff;
+    }
+
+    /* ===== Bộ đếm trạng thái (pill) ===== */
+    .stat-pill {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: .85rem;
+        margin-left: 6px;
+        background: #fff;
+        border: 1px solid
+    }
+
+    .bg-wait {
+        border-color: #f59e0b33;
+        color: #b45309;
+        background: #fff7ed
+    }
+
+    .bg-late {
+        border-color: #ef444433;
+        color: #b91c1c;
+        background: #fef2f2
+    }
+
+    .bg-done {
+        border-color: #10b98133;
+        color: #065f46;
+        background: #ecfdf5
+    }
+
+    /* ===== Badge thẻ nhỏ ===== */
+    .badge-soft {
+        background: #f3f6ff;
+        color: #1d4ed8;
+        border: 1px solid #cfe0ff
+    }
+
+    .badge-code {
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #bbf7d0
+    }
+
+    .badge-for {
+        background: #eef2ff;
+        color: #3730a3;
+        border: 1px solid #c7d2fe
+    }
+
+    .badge-info-soft {
+        background: #e7f5ff;
+        color: #0c4a6e;
+        border: 1px solid #bae6fd
+    }
+
+    /* Dấu chấm trạng thái cạnh tiêu đề */
+    .row-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block
+    }
+
+    .pill-wait {
+        background: #f59e0b
+    }
+
+    .pill-late {
+        background: #ef4444
+    }
+
+    .pill-done {
+        background: #10b981
+    }
+
+    /* Nhãn trạng thái ở cột “Trạng thái” */
+    .status-pill {
+        padding: 6px 10px;
+        border-radius: 999px;
+        color: #fff;
+        font-weight: 600;
+        font-size: .8rem
+    }
+
+        .status-pill.pill-wait {
+            background: #f59e0b
+        }
+
+        .status-pill.pill-late {
+            background: #ef4444
+        }
+
+        .status-pill.pill-done {
+            background: #10b981
+        }
+
+    /* ===== Bảng desktop – sticky thead + hover dịu ===== */
+    .table.pretty-table thead.table-sticky {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #f6f9ff;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .table.pretty-table tbody tr {
+        transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+    }
+
+        .table.pretty-table tbody tr:hover {
+            background: #f2f7ff;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 12px rgba(13,110,253,.06);
+        }
+
+    .text-truncate-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    /* ===== Danh sách mobile ===== */
+    .mob-card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 14px;
+        box-shadow: 0 8px 16px rgba(25,35,80,.06);
+        margin-bottom: 12px;
+    }
+
+    .mob-note {
+        background: #f9fafb;
+        border: 1px dashed var(--line);
+        border-radius: 10px;
+        padding: 8px 10px;
+        color: var(--muted);
+        font-size: .9rem;
+    }
+
+    /* ===== Pagination nhỏ gọn ===== */
+    .pagination .page-link {
+        border-radius: 8px;
+        border-color: rgba(47,123,255,.25);
+        color: #0a3b92;
+    }
+
+    .pagination .page-item.active .page-link {
+        background: linear-gradient(180deg,var(--brand),#1e63da);
+        border-color: transparent;
+        color: #fff;
+        box-shadow: 0 8px 18px rgba(47,123,255,.25);
+    }
+
+    /* ===== Responsive tweak ===== */
+    @@media (max-width: 768px) {
+        .hdr-chip
+
+    {
+        width: 38px;
+        height: 38px
+    }
+
+    .stat-pill {
+        margin-top: 6px
+    }
+
+    }
+</style>
+
+@section Scripts{
+<script>
+/* ===== Client filter + counters (dùng cho cả table & cards) ===== */
+(function(){
+    const q = document.getElementById('qSearch');
+    const s = document.getElementById('qStatus');
+    const t = document.getElementById('qTemplate');
+
+    const rows = [...document.querySelectorAll('#scheduleTable tbody tr')];         // desktop
+    const cards = [...document.querySelectorAll('#mobileList .mob-card')];          // mobile
+
+    const cw = document.getElementById('count-wait');
+    const cl = document.getElementById('count-late');
+    const cd = document.getElementById('count-done');
+
+    function norm(v){ return (v||'').toLowerCase().trim(); }
+
+    function match(el, qv, sv, tv){
+        const txt = norm(el.dataset.title + ' ' + el.dataset.customer + ' ' + el.dataset.for);
+        const st  = norm(el.dataset.status);
+        const tp  = norm(el.dataset.template);
+        const ok = (!qv || txt.includes(qv)) && (!sv || st===sv) && (!tv || tp===tv);
+        return { ok, st };
+    }
+
+    function apply(){
+        let wait=0, late=0, done=0;
+        const qv = norm(q.value), sv = norm(s.value), tv = norm(t.value);
+
+        rows.forEach(tr=>{
+            const r = match(tr, qv, sv, tv);
+            tr.style.display = r.ok ? '' : 'none';
+            if(r.ok){
+                if(r.st==='đang chờ') wait++;
+                else if(r.st==='quá hạn') late++;
+                else if(r.st==='đã chạy') done++;
+            }
+        });
+        cards.forEach(card=>{
+            const r = match(card, qv, sv, tv);
+            card.style.display = r.ok ? '' : 'none';
+        });
+
+        cw.textContent = wait; cl.textContent = late; cd.textContent = done;
+    }
+
+    ['input','change'].forEach(ev=>{
+        q.addEventListener(ev, apply);
+        s.addEventListener(ev, apply);
+        t.addEventListener(ev, apply);
+    });
+    apply();
+})();
+
+/* Ripple */
+document.addEventListener('pointerdown', e=>{
+    const btn = e.target.closest('.ripple'); if(!btn) return;
+    const r = btn.getBoundingClientRect();
+    btn.style.setProperty('--x', `${e.clientX - r.left}px`);
+    btn.style.setProperty('--y', `${e.clientY - r.top}px`);
+});
+</script>
+}

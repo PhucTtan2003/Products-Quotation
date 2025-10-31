@@ -1,0 +1,462 @@
+﻿@using BaoGia.Product.Models;
+@model ProductCatalog
+@{
+    ViewData["Title"] = "Thêm sản phẩm";
+}
+
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+<style>
+    /* ====== Theme — glass + gradient ====== */
+    .page-hero {
+        background: radial-gradient(1200px 400px at 20% -20%, rgba(56,189,248,.25), transparent 60%), radial-gradient(1000px 300px at 100% 0%, rgba(99,102,241,.25), transparent 60%), linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+        color: #fff;
+        border-radius: 18px;
+        padding: 22px 20px;
+        box-shadow: 0 20px 45px rgba(2,6,23,.25);
+        position: relative;
+        overflow: hidden;
+    }
+
+        .page-hero:after {
+            
+            position: absolute;
+            right: -80px;
+            top: -80px;
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.12);
+            filter: blur(2px);
+        }
+
+    .glass-card {
+        backdrop-filter: blur(6px);
+        background: rgba(255,255,255,.88);
+        border: 1px solid rgba(15,23,42,.06);
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(2,6,23,.08);
+    }
+
+    .section-title {
+        font-weight: 700;
+        letter-spacing: .2px;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+    }
+
+        .section-title .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: linear-gradient(135deg,#22d3ee,#6366f1);
+            box-shadow: 0 0 0 4px rgba(99,102,241,.12);
+        }
+
+    /* ====== Spec table ====== */
+    #specTable thead th {
+        white-space: nowrap;
+    }
+
+    #specTable td, #specTable th {
+        vertical-align: middle;
+    }
+
+    #specTable .btn {
+        line-height: 1;
+    }
+
+    /* ====== Image previews ====== */
+    .image-preview-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: .75rem;
+    }
+
+    .image-thumb {
+        border: 1px solid rgba(15,23,42,.08);
+        border-radius: 12px;
+        overflow: hidden;
+        background: #f8fafc;
+    }
+
+        .image-thumb img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .image-thumb .caption {
+            font-size: .8rem;
+            padding: .35rem .5rem;
+            color: #475569;
+            background: #fff;
+        }
+
+    /* ====== Sticky action bar ====== */
+    .action-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 30;
+        border-top: 1px solid rgba(15,23,42,.08);
+        background: rgba(255,255,255,.96);
+        backdrop-filter: blur(6px);
+        padding: .75rem;
+        box-shadow: 0 -6px 20px rgba(2,6,23,.06);
+        border-radius: 0 0 16px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: .75rem;
+        flex-wrap: wrap;
+    }
+
+    .badge-soft {
+        background: rgba(99,102,241,.12);
+        color: #3730a3;
+        border: 1px solid rgba(99,102,241,.25);
+    }
+
+    /* ====== Toast ====== */
+    .toast-top-right {
+        position: fixed;
+        right: 16px;
+        top: 16px;
+        z-index: 1080;
+    }
+
+    /* tiny helpers */
+    .muted {
+        color: #64748b;
+    }
+</style>
+
+<div class="container py-4">
+
+    <!-- Header -->
+    <div class="page-hero mb-3 d-flex align-items-center justify-content-between">
+        <div>
+            <h2 class="mb-1">Thêm sản phẩm</h2>
+            <div class="muted">Nhập thông tin cơ bản, ảnh và thông số kỹ thuật (có thể thêm nhanh theo mẫu).</div>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-light btn-sm fw-semibold">
+                ← Về danh sách
+            </a>
+        </div>
+    </div>
+
+    <!-- Validation summary -->
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger d-none" id="valSummary"></div>
+
+    <form asp-action="Create" method="post" class="glass-card">
+        @Html.AntiForgeryToken()
+
+        <div class="p-3 p-md-4">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Name" class="form-label">Tên sản phẩm</label>
+                    <input asp-for="Name" class="form-control" placeholder="LogTag UTREL-16F" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-3">
+                    <label asp-for="Model" class="form-label">Model</label>
+                    <input asp-for="Model" class="form-control" placeholder="UTREL-16F" />
+                    <span asp-validation-for="Model" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-3">
+                    <label asp-for="Brand" class="form-label">Thương hiệu</label>
+                    <input asp-for="Brand" class="form-control" placeholder="LogTag" />
+                    <span asp-validation-for="Brand" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="Category" class="form-label">Danh mục</label>
+                    <input asp-for="Category" class="form-control" placeholder="Bộ ghi nhiệt độ" />
+                </div>
+
+                <div class="col-md-8">
+                    <label asp-for="Description" class="form-label">Mô tả</label>
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="2"
+                              id="prodDescBox"
+                              placeholder="Thiết bị ghi nhiệt độ siêu lạnh dùng cho dược phẩm..."></textarea>
+                </div>
+
+
+                <div class="col-md-4">
+                    <label asp-for="Price" class="form-label">Giá</label>
+                    <div class="input-group">
+                        <span class="input-group-text">₫</span>
+                        <input asp-for="Price" class="form-control" type="number" step="0.01" min="0" placeholder="1450000" id="priceInput" />
+                        <span class="input-group-text" id="currencySuffix">@Model?.Currency ?? "VND"</span>
+                    </div>
+                </div>
+
+                <div class="col-md-2">
+                    <label asp-for="Currency" class="form-label">Tiền tệ</label>
+                    <input asp-for="Currency" class="form-control" placeholder="VND" id="currencyInput" />
+                </div>
+
+                <div class="col-md-3">
+                    <label asp-for="WarrantyMonths" class="form-label">Bảo hành (tháng)</label>
+                    <input asp-for="WarrantyMonths" class="form-control" type="number" min="0" placeholder="12" />
+                </div>
+
+                <div class="col-md-3">
+                    <label asp-for="LeadTimeDays" class="form-label">Thời gian giao (ngày)</label>
+                    <input asp-for="LeadTimeDays" class="form-control" type="number" min="0" placeholder="7" />
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="Origin" class="form-label">Xuất xứ</label>
+                    <input asp-for="Origin" class="form-control" placeholder="New Zealand" />
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="Status" class="form-label">Tình trạng</label>
+                    <input asp-for="Status" class="form-control" placeholder="Còn hàng" />
+                </div>
+
+                <div class="col-md-12">
+                    <label asp-for="ImageUrls" class="form-label">Ảnh (nhiều link, cách nhau bằng dấu phẩy)</label>
+                    <input asp-for="ImageUrls" class="form-control" placeholder="/images/a.jpg, /images/b.jpg" id="imageUrlsInput" />
+                    <small class="text-muted">Dán link ảnh nội bộ hoặc URL ngoài. Xem preview bên dưới.</small>
+
+                    <div class="image-preview-grid mt-2" id="imagePreviewGrid" aria-live="polite"></div>
+                </div>
+            </div>
+
+            <!-- ================== Thông số tuỳ chỉnh ================== -->
+            <hr class="my-4" />
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="section-title mb-0">
+                    <span class="dot"></span>
+                    <span>Thông số tuỳ chỉnh</span>
+                    <span class="badge badge-soft ms-2">Spec</span>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="addSpecRow()">+ Thêm dòng</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="addSpecTemplate()">+ Thêm theo mẫu</button>
+                </div>
+            </div>
+
+            <div class="table-responsive mt-2">
+                <table class="table table-bordered table-sm align-middle" id="specTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:28%">Thông số</th>
+                            <th style="width:32%">Giá trị</th>
+                            <th style="width:20%">Giá trị số (nếu có)</th>
+                            <th style="width:12%">Đơn vị</th>
+                            <th style="width:8%"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Specifications != null && Model.Specifications.Count > 0)
+                        {
+                            for (var i = 0; i < Model.Specifications.Count; i++)
+                            {
+                                <tr>
+                                    <td><input name="Specifications[@i].Key" class="form-control" value="@Model.Specifications[i].Key" /></td>
+                                    <td><input name="Specifications[@i].Value" class="form-control" value="@Model.Specifications[i].Value" /></td>
+                                    <td><input name="Specifications[@i].NumericValue" class="form-control" type="number" step="any" value="@(Model.Specifications[i].NumericValue?.ToString())" /></td>
+                                    <td><input name="Specifications[@i].Unit" class="form-control" value="@Model.Specifications[i].Unit" /></td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeRow(this)" title="Xoá dòng">✖</button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <small class="text-muted">
+                Gợi ý: <code>Khoảng đo</code>, <code>Độ chính xác</code>, <code>Khoảng ghi</code>, <code>Số kênh</code>, <code>Chuẩn IP</code>, <code>Dung lượng bộ nhớ</code>…
+            </small>
+            <!-- ================== /Thông số tuỳ chỉnh ================== -->
+        </div>
+
+        <!-- Sticky action bar -->
+        <div class="action-bar">
+            <div class="muted small">
+                Nhấn <strong>Lưu</strong> để thêm sản phẩm mới. Dữ liệu có thể chỉnh sửa lại ở mục “Sửa”.
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">💾 Lưu</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Huỷ</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <div class="toast-top-right">
+        @if (TempData["ok"] != null)
+        {
+            <div class="alert alert-success shadow">@TempData["ok"]</div>
+        }
+        @if (TempData["err"] != null)
+        {
+            <div class="alert alert-danger shadow">@TempData["err"]</div>
+        }
+    </div>
+
+    <script>
+        // ===== Validation summary: only show when server adds errors
+        (function () {
+            const vs = document.getElementById('valSummary');
+            if (vs && vs.querySelectorAll('li').length > 0) vs.classList.remove('d-none');
+        })();
+
+        // ===== Currency suffix sync
+        const currencyInput = document.getElementById('currencyInput');
+        const currencySuffix = document.getElementById('currencySuffix');
+        if (currencyInput && currencySuffix) {
+            currencyInput.addEventListener('input', () => {
+                const v = (currencyInput.value || '').trim().toUpperCase();
+                currencySuffix.textContent = v || 'VND';
+            });
+        }
+
+        // ===== Humanize price on blur (no change to submitted number)
+        const priceInput = document.getElementById('priceInput');
+        if (priceInput) {
+            priceInput.addEventListener('blur', () => {
+                const n = Number(priceInput.value);
+                if (!isNaN(n) && n > 0) {
+                    priceInput.setAttribute('title', new Intl.NumberFormat('vi-VN').format(n));
+                } else {
+                    priceInput.removeAttribute('title');
+                }
+            });
+        }
+
+        // ===== Image preview from comma-separated list
+        const imageInput = document.getElementById('imageUrlsInput');
+        const grid = document.getElementById('imagePreviewGrid');
+
+        function renderPreviews() {
+            if (!grid) return;
+            grid.innerHTML = '';
+            if (!imageInput || !imageInput.value) return;
+
+            const urls = imageInput.value.split(',')
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            urls.forEach((u, i) => {
+                const card = document.createElement('div');
+                card.className = 'image-thumb';
+                const img = document.createElement('img');
+                img.alt = 'image-' + (i + 1);
+                img.referrerPolicy = 'no-referrer';
+                img.src = u; // relative cũng cho render thử
+                const cap = document.createElement('div');
+                cap.className = 'caption';
+                cap.textContent = u;
+                card.appendChild(img);
+                card.appendChild(cap);
+                grid.appendChild(card);
+            });
+        }
+        if (imageInput) {
+            imageInput.addEventListener('input', renderPreviews);
+            renderPreviews(); // lần đầu (khi trả về lỗi server)
+        }
+
+        // ===== Spec table helpers (giữ nguyên name=Specifications[i].*)
+        function addSpecRow(prefill) {
+            const tbody = document.querySelector("#specTable tbody");
+            const idx = tbody.querySelectorAll("tr").length;
+            const tr = document.createElement("tr");
+
+            const key = prefill?.key ?? "";
+            const val = prefill?.value ?? "";
+            const num = prefill?.num ?? "";
+            const unit = prefill?.unit ?? "";
+
+            tr.innerHTML = `
+                <td><input name="Specifications[${idx}].Key" class="form-control" placeholder="Ví dụ: Khoảng đo" value="${key}"/></td>
+                <td><input name="Specifications[${idx}].Value" class="form-control" placeholder="Ví dụ: -90°C đến +40°C" value="${val}"/></td>
+                <td><input name="Specifications[${idx}].NumericValue" class="form-control" type="number" step="any" placeholder="Ví dụ: 30" value="${num}"/></td>
+                <td><input name="Specifications[${idx}].Unit" class="form-control" placeholder="Ví dụ: °C, s, %, …" value="${unit}"/></td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeRow(this)" title="Xoá dòng">✖</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        function removeRow(btn) {
+            btn.closest("tr").remove();
+            // ASP.NET ModelBinder vẫn nhận mảng có "lỗ"; không cần re-index.
+        }
+
+        // Mẫu nhanh cho logger nhiệt độ
+        function addSpecTemplate() {
+            const presets = [
+                { key: "Khoảng đo",           value: "-90°C đến +40°C", num: "",    unit: "°C" },
+                { key: "Độ chính xác",        value: "±0.1°C",          num: "",    unit: "°C" },
+                { key: "Khoảng ghi",          value: "30 giây",          num: 30,    unit: "s"  },
+                { key: "Số kênh",             value: "2 kênh",           num: 2,     unit: ""   },
+                { key: "Chuẩn IP",            value: "IP67",             num: "",    unit: ""   },
+                { key: "Dung lượng bộ nhớ",   value: "16.000 mẫu",       num: 16000, unit: "mẫu"}
+            ];
+            presets.forEach(p => addSpecRow(p));
+        }
+
+        // Auto: nếu chưa có dòng spec nào thì thêm 1 dòng trống để user thấy ngay
+        (function ensureAtLeastOneRow() {
+            const tbody = document.querySelector("#specTable tbody");
+            if (tbody && tbody.querySelectorAll("tr").length === 0) {
+                addSpecRow();
+            }
+        })();
+
+        // ===== Giữ xuống dòng khi paste từ Zalo/Chat vào ô Mô tả =====
+        (function(){
+            // Ưu tiên id bạn đặt; nếu không có, fallback theo id mặc định của asp-for
+            const box = document.getElementById('prodDescBox') || document.getElementById('Description');
+            if(!box) return;
+
+            box.addEventListener('paste', function(e){
+                const cd = e.clipboardData || window.clipboardData;
+                if(!cd) return;
+
+                const html  = cd.getData('text/html');
+                if (html) {
+                    e.preventDefault();
+                    // Chuyển thẻ xuống dòng -> \n, bỏ tag còn lại
+                    let text = html
+                      .replace(/<br\s*\/?>/gi, '\n')
+                      .replace(/<\/(div|p|li|h[1-6]|tr)>/gi, '\n')
+                      .replace(/<li[^>]*>/gi, '- ')
+                      .replace(/<[^>]+>/g, '')
+                      .replace(/\r\n/g, '\n')
+                      .replace(/\n{3,}/g, '\n\n'); // gộp bớt dòng trống
+
+                    insertAtCaret(box, text);
+                }
+                // Nếu không có HTML, text/plain vẫn giữ \n mặc định.
+            });
+
+            function insertAtCaret(el, text){
+                const start = el.selectionStart ?? el.value.length;
+                const end   = el.selectionEnd ?? el.value.length;
+                el.value = el.value.substring(0, start) + text + el.value.substring(end);
+                const pos = start + text.length;
+                el.selectionStart = el.selectionEnd = pos;
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        })();
+    </script>
+}
+

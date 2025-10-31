@@ -1,0 +1,403 @@
+﻿@model IEnumerable<Quote>
+@using System.Linq
+@using BaoGia.Quote.Models
+@{
+    ViewData["Title"] = "Quản lý báo giá";
+
+    var list = Model ?? Enumerable.Empty<Quote>();
+
+    var q = ViewBag.Query as string ?? string.Empty;
+    int page = ViewBag.Page is int p ? p : 1;
+    int pageSize = ViewBag.PageSize is int psz ? psz : 20;
+    long total = ViewBag.Total is long tl ? tl :
+                 ViewBag.Total is int ti ? ti : 0L;
+
+    if (page <= 0) page = 1;
+    if (pageSize <= 0) pageSize = 20;
+    long totalPages = (long)Math.Ceiling(total / (double)pageSize);
+    if (totalPages <= 0) totalPages = 1;
+
+    string Money(decimal v) => string.Format(new System.Globalization.CultureInfo("vi-VN"), "{0:n0}", v);
+    decimal SumTotal(Quote x) => x?.Items?.Sum(i => i.TotalWithTax) ?? 0m;
+
+    (string Name, string When) ExporterInfo(Quote x)
+    {
+        if (x == null) return ("—", "");
+        if (!string.IsNullOrWhiteSpace(x.LastExportedBy))
+        {
+            var when = x.LastExportedAtUtc?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "";
+            return (x.LastExportedBy, when);
+        }
+        var rev = x.Pdf?.Revision ?? 0;
+        var entry = (x.History ?? new List<QuoteHistoryEntry>())
+                    .FirstOrDefault(h => h.PdfSnapshot != null && (rev == 0 || h.Revision == rev));
+        if (entry != null && !string.IsNullOrWhiteSpace(entry.By))
+        {
+            var when = entry.At.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+            return (entry.By, when);
+        }
+        return ("—", "");
+    }
+}
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<style>
+    /* ==== SmartTech Quotation – Clean Light Table (No Dark Mode) ==== */
+    .quote-index {
+        --brand-1: #0d6efd;
+        --brand-2: #4f46e5;
+        --accent: #06b6d4;
+        --ink: #0f172a;
+        --muted: #64748b;
+        --line: #e5e7eb;
+        --row: #ffffff;
+        --row-alt: #fafbff;
+    }
+
+        /* Card */
+        .quote-index .card {
+            border-radius: 14px;
+            background: #fff;
+            border: 1px solid var(--line);
+            box-shadow: 0 10px 24px rgba(2,6,23,.06);
+        }
+
+        /* Title */
+        .quote-index h3 {
+            font-weight: 800;
+            color: var(--ink);
+            display: flex;
+            gap: .5rem;
+            align-items: center;
+        }
+
+            .quote-index h3 i {
+                color: var(--brand-1);
+            }
+
+        /* Filter form */
+        .quote-index #filterForm {
+            gap: .5rem;
+        }
+
+            .quote-index #filterForm .form-control,
+            .quote-index #filterForm .form-select {
+                border-radius: 12px;
+                border: 1px solid var(--line);
+            }
+
+            .quote-index #filterForm .btn {
+                border-radius: 12px;
+                font-weight: 700;
+                border: none;
+                background: linear-gradient(90deg,var(--brand-1),var(--brand-2));
+                color: #fff;
+                transition: all .25s ease;
+            }
+
+                .quote-index #filterForm .btn:hover {
+                    transform: translateY(-1px);
+                }
+
+        /* Table */
+        .quote-index .table {
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 0;
+        }
+
+        .quote-index .table-framed {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        /* Header */
+        .quote-index .thead-gradient th {
+            background: linear-gradient(90deg,var(--brand-1),var(--brand-2));
+            color: #fff;
+            border: none !important;
+            text-align: center;
+            vertical-align: middle;
+            padding: 12px 14px;
+            font-weight: 700;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        /* Cells */
+        .quote-index .table tbody td {
+            background: #fff;
+            color: var(--ink);
+            border-top: 1px solid var(--line) !important;
+            border-left: none !important;
+            border-right: none !important;
+            border-bottom: none !important;
+            padding: 12px 14px;
+            vertical-align: middle;
+        }
+
+        .quote-index .table tbody tr:nth-child(even) td {
+            background: var(--row-alt);
+        }
+
+        .quote-index .table-hover tbody tr:hover td {
+            background: #f0f6ff;
+            box-shadow: inset 0 1px 0 rgba(13,110,253,.08), inset 0 -1px 0 rgba(13,110,253,.08);
+        }
+
+        .quote-index .table td.text-end {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .quote-index .table td strong {
+            font-weight: 800;
+            color: #0b1324;
+        }
+
+        .quote-index .pdf-badge {
+            background: #e6f2ff;
+            color: #075985;
+            border: 1px solid #b9dcff;
+            border-radius: 999px;
+            font-weight: 700;
+            padding: 3px 8px;
+            font-size: 12px;
+            line-height: 1;
+        }
+
+        /* Footer */
+        .quote-index tfoot tr {
+            background: #f8fafc !important;
+            border-top: 2px solid var(--line);
+        }
+
+        .quote-index tfoot td {
+            padding: 12px 14px;
+            font-weight: 700;
+        }
+
+        /* Buttons */
+        .quote-index .btn {
+            border-radius: 10px;
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+
+            .quote-index .btn:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 6px 14px rgba(2,6,23,.08);
+            }
+
+        .quote-index .btn-outline-secondary {
+            border-color: #cbd5e1;
+            color: #334155;
+            background: #fff;
+        }
+
+            .quote-index .btn-outline-secondary:hover {
+                background: #f8fafc;
+            }
+
+        .quote-index .btn-outline-info {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+            .quote-index .btn-outline-info:hover {
+                background: var(--accent);
+                color: #fff;
+            }
+
+        .quote-index .btn-primary {
+            background: linear-gradient(90deg,var(--brand-1),var(--brand-2));
+            border: none;
+            color: #fff;
+        }
+
+        /* Pagination */
+        .quote-index .pagination .page-link {
+            border: none;
+            border-radius: 10px;
+            color: #1d4ed8;
+            padding: .5rem .75rem;
+        }
+
+        .quote-index .pagination .page-item.active .page-link,
+        .quote-index .pagination .page-item:hover .page-link {
+            background: linear-gradient(90deg,var(--brand-1),var(--brand-2));
+            color: #fff;
+        }
+
+    /* Mobile */
+    @@media (max-width:768px) {
+        .quote-index .table-responsive
+
+    {
+        font-size: 13px;
+    }
+
+    .quote-index .btn-sm {
+        padding: 2px 6px;
+        font-size: 13px;
+    }
+
+    .quote-index h3 {
+        font-size: 1.25rem;
+    }
+
+    }
+</style>
+
+
+
+<div class="container py-4 quote-index">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h3 class="mb-0">
+            <i class="bi bi-receipt-cutoff me-2 text-primary"></i> Báo giá
+        </h3>
+        <form method="get" class="d-flex gap-2" id="filterForm">
+            <input type="text" name="q" value="@q" class="form-control" placeholder="Tìm: mã, khách hàng, bên giao..." />
+            <select name="pageSize" class="form-select" style="max-width:140px" id="pageSize">
+                @foreach (var ps in new[] { 10, 20, 50, 100 })
+                {
+                    <option value="@ps" selected="@(pageSize==ps)">@ps/trang</option>
+                }
+            </select>
+            <button class="btn"><i class="bi bi-search me-1"></i> Lọc</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 table-framed">
+                <thead class="thead-gradient">
+                    <tr>
+                        <th>Ngày</th>
+                        <th>Mã chứng từ</th>
+                        <th>Khách hàng</th>
+                        <th>Bên giao</th>
+                        <th>Người xuất</th>
+                        <th class="text-end">Tổng tiền</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!list.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                Không có dữ liệu.
+                                <a asp-controller="Quote" asp-action="Create">Tạo báo giá mới</a>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var x in list)
+                        {
+                            var totalAmt = SumTotal(x);
+                            var hasPdf = x?.Pdf != null;
+                            var ex = ExporterInfo(x);
+                            var stamp = (x.UpdatedAtUtc != default(DateTime) ? x.UpdatedAtUtc : x.CreatedAtUtc).ToLocalTime();
+                            <tr>
+                                <td>
+                                    @stamp.ToString("dd/MM/yyyy HH:mm")
+                                    <div class="text-muted small">Rev @x.Revision</div>
+                                </td>
+                                <td>
+                                    <strong>@x.QuoteCode</strong>
+                                    @if (hasPdf)
+                                    {
+                                        <span class="badge pdf-badge ms-1">PDF</span>
+                                    }
+                                </td>
+                                <td>@(string.IsNullOrWhiteSpace(x.ReceiverName) ? "—" : x.ReceiverName)</td>
+                                <td>@(string.IsNullOrWhiteSpace(x.SenderName) ? "—" : x.SenderName)</td>
+                                <td>
+                                    @ex.Name
+                                    @if (!string.IsNullOrWhiteSpace(ex.When))
+                                    {
+                                        <div class="text-muted small">@ex.When</div>
+                                    }
+                                </td>
+                                <td class="text-end">@Money(totalAmt) đ</td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <a class="btn btn-sm btn-outline-secondary @(hasPdf? "" : "disabled")"
+                                           asp-controller="AdminQuote" asp-action="DownloadLatestPdf" asp-route-id="@x.Id">
+                                           <i class="bi bi-file-earmark-pdf me-1"></i> PDF mới nhất
+                                        </a>
+
+                                        @if (hasPdf)
+                                        {
+                                            <a class="btn btn-sm btn-outline-info"
+                                               href="@Url.Action("PreviewPdf","AdminQuote", new { id = x.Id })"
+                                               target="_blank" rel="noopener">
+                                               <i class="bi bi-eye me-1"></i> Xem nhanh
+                                            </a>
+                                        }
+
+                                        <a class="btn btn-sm btn-primary"
+                                           asp-controller="Quote" asp-action="Edit" asp-route-id="@x.Id">
+                                           <i class="bi bi-pencil-square me-1"></i> Chỉnh sửa
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="table-light fw-bold">
+                        <td colspan="5" class="text-end">Tổng cộng trang này:</td>
+                        <td class="text-end">@Money(list.Sum(x => SumTotal(x))) đ</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="text-muted small">
+                    Tổng: <strong>@total</strong> — Trang <strong>@(page)</strong>/<strong>@(totalPages)</strong>
+                </div>
+
+                <nav>
+                    <ul class="pagination mb-0">
+                        <li class="page-item @(page<=1?"disabled":"")">
+                            <a class="page-link" href="@Url.Action("Index", new { q, page = 1, pageSize })">« Đầu</a>
+                        </li>
+                        <li class="page-item @(page<=1?"disabled":"")">
+                            <a class="page-link" href="@Url.Action("Index", new { q, page = page-1 < 1 ? 1 : page-1, pageSize })">‹ Trước</a>
+                        </li>
+                        <li class="page-item @(page>=totalPages?"disabled":"")">
+                            <a class="page-link" href="@Url.Action("Index", new { q, page = page+1 > totalPages ? totalPages : page+1, pageSize })">Sau ›</a>
+                        </li>
+                        <li class="page-item @(page>=totalPages?"disabled":"")">
+                            <a class="page-link" href="@Url.Action("Index", new { q, page = totalPages, pageSize })">Cuối »</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const ps = document.getElementById('pageSize');
+const form = document.getElementById('filterForm');
+if (ps && form) {
+    ps.addEventListener('change', () => {
+        const u = new URLSearchParams(new FormData(form));
+        u.set('page', '1');
+        const qstr = u.toString();
+        const base = '@Url.Action("Index", "AdminQuote")';
+        window.location.href = base + '?' + qstr;
+    });
+}
+</script>
+}

@@ -1,0 +1,90 @@
+﻿@model BaoGia.Quote.Models.QuoteScheduler
+@{
+    ViewData["Title"] = "Xoá lịch hẹn";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var when = (Model.ScheduledAtUtc == default ? Model.ScheduledDate : Model.ScheduledAtUtc).ToLocalTime();
+}
+
+<div class="container py-5 employee-dashboard fire-theme">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <div class="hdr-chip shadow-sm"><i class="bi bi-exclamation-triangle"></i></div>
+            <h2 class="fw-bold mb-0 title-flare">Xoá lịch hẹn</h2>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-pill ripple">
+            <i class="bi bi-arrow-left-circle me-1"></i> Quay lại danh sách
+        </a>
+    </div>
+
+    <div class="card neo-card p-4">
+        <div class="alert alert-warning d-flex align-items-center" role="alert">
+            <i class="bi bi-exclamation-octagon me-2"></i>
+            <div>
+                Hành động này sẽ <strong>xoá vĩnh viễn</strong> lịch hẹn: <strong>@Model.Title</strong> – @when:yyyy-MM-dd HH:mm.
+            </div>
+        </div>
+
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Khách hàng</dt>
+            <dd class="col-sm-9">
+                @(string.IsNullOrWhiteSpace(Model.CustomerName) ? Model.CustomerId : Model.CustomerName)
+                @if (!string.IsNullOrWhiteSpace(Model.CustomerPhone) || !string.IsNullOrWhiteSpace(Model.CustomerEmail))
+                {
+                    <div class="small text-muted">
+                        @Model.CustomerPhone
+                        @((!string.IsNullOrWhiteSpace(Model.CustomerPhone) && !string.IsNullOrWhiteSpace(Model.CustomerEmail)) ? " | " : "")
+                        @Model.CustomerEmail
+                    </div>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Mẫu / Code</dt>
+            <dd class="col-sm-9">
+                @(string.IsNullOrWhiteSpace(Model.QuoteTemplate) ? "-" : Model.QuoteTemplate)
+                @if (!string.IsNullOrWhiteSpace(Model.QuoteCode))
+                {
+                    <span class="badge rounded-pill badge-code ms-1">@Model.QuoteCode</span>
+                }
+            </dd>
+        </dl>
+
+        <form asp-action="Delete" method="post" class="mt-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-danger btn-pill">
+                    <i class="bi bi-trash me-1"></i> Xoá
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-pill">Huỷ</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .neo-card {
+        background: var(--glass);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+    }
+
+    .hdr-chip {
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg,#ef4444,#f97316);
+        color: #fff;
+        font-size: 1.25rem;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+    }
+
+    .badge-code {
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #bbf7d0;
+    }
+</style>

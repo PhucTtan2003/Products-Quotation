@@ -1,0 +1,239 @@
+﻿/* ===== Page setup ===== */
+@page {
+    size: A4;
+    margin: 10mm;
+}
+
+body {
+    font-family: "Times New Roman", serif;
+    font-size: 12pt;
+    color: #000;
+    margin: 0;
+}
+
+.container-pdf {
+    padding: 0 8px;
+}
+
+/* ===== Header ===== */
+.pdf-header {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 8px;
+    align-items: center;
+}
+
+.logo {
+    width: 90px;
+    height: 90px;
+    object-fit: contain;
+    border: 1px solid #ddd;
+    padding: 4px;
+    background: #fff;
+}
+
+.head-block {
+    text-align: center;
+    line-height: 1.35;
+}
+
+.head-name {
+    font-weight: bold;
+    font-size: 14pt;
+}
+
+.head-line {
+    font-size: 10pt;
+}
+
+.hr-thick {
+    border: 0;
+    border-top: 3px solid #000;
+    margin: 8px 0 12px;
+}
+
+/* ===== Title ===== */
+.doc-title {
+    text-align: center;
+    margin: 6px 0 8px;
+}
+
+    .doc-title .t1 {
+        font-weight: bold;
+        font-size: 15pt;
+        text-transform: uppercase;
+    }
+
+    .doc-title .t2 {
+        font-weight: bold;
+        font-size: 12pt;
+        text-transform: uppercase;
+        margin-top: 2px;
+    }
+
+/* ===== Content ===== */
+.smallp {
+    font-size: 11pt;
+    margin-bottom: 8px;
+}
+
+.bold {
+    font-weight: bold;
+}
+
+.muted {
+    color: #333;
+    font-size: 11pt;
+}
+
+/* ===== Table ===== */
+table.pdf-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    border: 1px solid #000;
+}
+
+.pdf-table th,
+.pdf-table td {
+    border: 1px solid #000;
+    padding: 6px 8px;
+    vertical-align: top;
+    word-break: break-word;
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+/* Màu header xanh nhạt + chữ đen đậm */
+.pdf-table thead th {
+    background: #e8f0ff; /* xanh nhạt như hình */
+    text-align: center;
+    font-weight: bold;
+    color: #000;
+    line-height: 1.2;
+}
+
+/* Các cột căn giữa */
+.pdf-table td:nth-child(1),
+.pdf-table td:nth-child(3),
+.pdf-table td:nth-child(4),
+.pdf-table td:nth-child(5),
+.pdf-table td:nth-child(6),
+.pdf-table td:nth-child(7) {
+    text-align: center;
+}
+
+/* Cột mô tả: Model nhỏ, nghiêng, có tông đen nhạt */
+.pdf-table td:nth-child(2) .muted {
+    font-style: italic;
+    font-size: 12.5px;
+    color: #000;
+}
+
+/* Hàng tổng cộng nền xanh nhạt hơn */
+.pdf-table tfoot td {
+    background: #f2f7ff;
+    font-weight: bold;
+}
+
+/* Header cột cuối cùng nhỏ hơn */
+.pdf-table thead th:nth-child(7) {
+    font-size: 12px;
+}
+
+/* ===== Notes ===== */
+.note-title {
+    font-weight: bold;
+}
+
+.hr-note {
+    border: 0;
+    border-top: 2px solid #000;
+    margin: 6px 0 6px;
+}
+
+/* ===== Sign (stable cho PDF) ===== */
+.sign-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-top: 18px;
+}
+
+    .sign-table td {
+        width: 33.333%;
+        text-align: center;
+        vertical-align: top;
+        padding: 0 8px;
+        border: none;
+    }
+
+.sig-title {
+    font-weight: bold;
+}
+
+.sig-hint {
+    color: #333;
+    font-size: 11pt;
+}
+
+.sig-line {
+    margin: 42px auto 0;
+    width: 72%;
+    border-top: 1px solid #000;
+    height: 1px;
+}
+
+.no-break {
+    page-break-inside: avoid;
+}
+/* Ép in màu nền khi xuất PDF */
+* {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+}
+
+/* Header bảng: xanh nhạt */
+.quote-grid thead th {
+    background-color: #e8f0ff !important; /* màu nền */
+    background-image: linear-gradient(#e8f0ff,#e8f0ff) !important; /* trick cho engine khó tính */
+    color: #000 !important;
+    border-color: #2a5ec8 !important; /* viền xanh */
+}
+
+/* Hàng TỔNG: nhạt hơn một chút */
+.quote-grid tfoot td {
+    background-color: #f2f7ff !important;
+    background-image: linear-gradient(#f2f7ff,#f2f7ff) !important;
+}
+
+/* Nếu muốn cả hàng dữ liệu xen kẽ nhạt (tuỳ thích) */
+.quote-grid tbody tr:nth-child(even) td {
+    background-color: #fafcff !important;
+    background-image: linear-gradient(#fafcff,#fafcff) !important;
+}
+/* Kính gửi */
+.kinguoi {
+    margin: 10px 0 12px;
+    line-height: 1.55;
+}
+
+    .kinguoi .label {
+        font-style: italic;
+        font-weight: 700;
+    }
+
+    .kinguoi .to {
+        font-weight: 800; /* đậm hơn */
+        color: #d00; /* đỏ */
+        text-transform: uppercase; /* IN HOA */
+        font-size: 35px; /* to hơn */
+        letter-spacing: .2px;
+    }
+
+    .kinguoi .sub {
+        color: #000;
+        font-size: 13px;
+    }
+/* dòng địa chỉ & Attn */

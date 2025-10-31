@@ -1,0 +1,87 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "D:\\Education\\MVC\\Form-Bao-Gia\\BaoGia\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{1C80AA2E-B0FD-4862-986F-FE94E78F5B9A}|BaoGia\\BaoGia.csproj|d:\\education\\mvc\\form-bao-gia\\baogia\\baogia\\views\\admin\\index.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{1C80AA2E-B0FD-4862-986F-FE94E78F5B9A}|BaoGia\\BaoGia.csproj|solutionrelative:baogia\\views\\admin\\index.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{1C80AA2E-B0FD-4862-986F-FE94E78F5B9A}|BaoGia\\BaoGia.csproj|d:\\education\\mvc\\form-bao-gia\\baogia\\baogia\\views\\employee\\index.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "RelativeMoniker": "D:0:0:{1C80AA2E-B0FD-4862-986F-FE94E78F5B9A}|BaoGia\\BaoGia.csproj|solutionrelative:baogia\\views\\employee\\index.cshtml||{40D31677-CBC0-4297-A9EF-89D907823A98}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{1C80AA2E-B0FD-4862-986F-FE94E78F5B9A}|BaoGia\\BaoGia.csproj|d:\\education\\mvc\\form-bao-gia\\baogia\\baogia\\authorization\\controllers\\logincontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{1C80AA2E-B0FD-4862-986F-FE94E78F5B9A}|BaoGia\\BaoGia.csproj|solutionrelative:baogia\\authorization\\controllers\\logincontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 147,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 4,
+          "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{34e76e81-ee4a-11d0-ae2e-00a0c90fffc3}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:1:0:{d212f56b-c48a-434c-a121-1c5d80b59b9f}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{0ad07096-bba9-4900-a651-0598d26f6d24}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Index.cshtml",
+              "DocumentMoniker": "D:\\Education\\MVC\\Form-Bao-Gia\\BaoGia\\BaoGia\\Views\\Admin\\Index.cshtml",
+              "RelativeDocumentMoniker": "BaoGia\\Views\\Admin\\Index.cshtml",
+              "ToolTip": "D:\\Education\\MVC\\Form-Bao-Gia\\BaoGia\\BaoGia\\Views\\Admin\\Index.cshtml*",
+              "RelativeToolTip": "BaoGia\\Views\\Admin\\Index.cshtml*",
+              "ViewState": "AgIAAH4AAAAAAAAAAAAuwJoAAABQAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2025-10-30T09:08:15.923Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "LoginController.cs",
+              "DocumentMoniker": "D:\\Education\\MVC\\Form-Bao-Gia\\BaoGia\\BaoGia\\Authorization\\Controllers\\LoginController.cs",
+              "RelativeDocumentMoniker": "BaoGia\\Authorization\\Controllers\\LoginController.cs",
+              "ToolTip": "D:\\Education\\MVC\\Form-Bao-Gia\\BaoGia\\BaoGia\\Authorization\\Controllers\\LoginController.cs",
+              "RelativeToolTip": "BaoGia\\Authorization\\Controllers\\LoginController.cs",
+              "ViewState": "AgIAAHEAAAAAAAAAAAAIwIkAAAAUAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-10-30T07:14:23.416Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Index.cshtml",
+              "DocumentMoniker": "D:\\Education\\MVC\\Form-Bao-Gia\\BaoGia\\BaoGia\\Views\\Employee\\Index.cshtml",
+              "RelativeDocumentMoniker": "BaoGia\\Views\\Employee\\Index.cshtml",
+              "ToolTip": "D:\\Education\\MVC\\Form-Bao-Gia\\BaoGia\\BaoGia\\Views\\Employee\\Index.cshtml",
+              "RelativeToolTip": "BaoGia\\Views\\Employee\\Index.cshtml",
+              "ViewState": "AgIAAJkAAAAAAAAAAAAAAFsAAAAKAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
+              "WhenOpened": "2025-10-30T07:11:59.234Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,424 @@
+﻿@using BaoGia.Product.Models;
+@model ProductCatalog
+@{
+    ViewData["Title"] = "Chi tiết sản phẩm";
+}
+
+@functions {
+    string ZZ(string? s) => string.IsNullOrWhiteSpace(s) ? "__" : s!;
+    string ZP(decimal? d, string? cur) => d.HasValue ? (string.IsNullOrWhiteSpace(cur) ? $"{d.Value:N0}" : $"{d.Value:N0} {cur}") : "__";
+
+    // Gộp Images[] và ImageUrls (chuỗi phân tách bởi dấu phẩy/chấm phẩy/xuống dòng)
+    string[] GetImages()
+    {
+        var imgs = new List<string>();
+        if (Model.Images != null && Model.Images.Length > 0) imgs.AddRange(Model.Images);
+
+        if (!string.IsNullOrWhiteSpace(Model.ImageUrls))
+        {
+            var parts = Model.ImageUrls
+                .Split(new[] { ',', ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim().Trim('"', '\''))
+                .Where(s => !string.IsNullOrWhiteSpace(s));
+            imgs.AddRange(parts);
+        }
+
+        // Chuẩn hoá path tương đối -> thêm "/" cho đẹp
+        imgs = imgs.Select(u =>
+        {
+            if (u.StartsWith("http", StringComparison.OrdinalIgnoreCase) || u.StartsWith("//") || u.StartsWith("/") || u.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+                return u;
+            return "/" + u;
+        }).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        return imgs.ToArray();
+    }
+
+    // Map khóa kỹ thuật -> Nhãn tiếng Việt
+    string VNLabel(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return "__";
+        var k = key.Trim();
+
+        var norm = k.Replace(" ", "").Replace("-", "").Replace("_", "");
+        norm = char.ToLowerInvariant(norm[0]) + (norm.Length > 1 ? norm.Substring(1) : "");
+
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["measurementRange"] = "Khoảng đo",
+                ["range"] = "Khoảng đo",
+                ["accuracy"] = "Độ chính xác",
+                ["resolution"] = "Độ phân giải",
+                ["probeType"] = "Loại đầu dò",
+                ["sensorType"] = "Loại cảm biến",
+                ["memoryCapacity"] = "Dung lượng bộ nhớ",
+                ["memory"] = "Dung lượng bộ nhớ",
+                ["batteryLife"] = "Thời lượng pin",
+                ["interface"] = "Giao tiếp",
+                ["logInterval"] = "Khoảng ghi",
+                ["recordingInterval"] = "Khoảng ghi",
+                ["channels"] = "Số kênh",
+                ["ipRating"] = "Chuẩn IP",
+                ["minTemp"] = "Nhiệt độ thấp nhất",
+                ["maxTemp"] = "Nhiệt độ cao nhất",
+                ["calibration"] = "Hiệu chuẩn",
+                ["alarm"] = "Cảnh báo",
+                ["startMode"] = "Chế độ khởi động",
+                ["stopMode"] = "Chế độ dừng",
+
+                ["Khoảngđo"] = "Khoảng đo",
+                ["Độchínhxác"] = "Độ chính xác",
+                ["Khoảngghi"] = "Khoảng ghi",
+                ["Sốkênh"] = "Số kênh",
+                ["ChuẩnIP"] = "Chuẩn IP",
+                ["Dunglượngbộnhớ"] = "Dung lượng bộ nhớ",
+            };
+
+        if (map.TryGetValue(norm, out var vn)) return vn;
+        return char.ToUpper(k[0]) + (k.Length > 1 ? k.Substring(1) : "");
+    }
+
+    // Hiển thị giá trị: ưu tiên Value, có NumericValue + Unit thì ghép thêm
+    string VNValue(SpecItem s)
+    {
+        var text = string.IsNullOrWhiteSpace(s.Value) ? "" : s.Value!.Trim();
+        if (s.NumericValue.HasValue)
+        {
+            var num = s.NumericValue.Value.ToString("0.##");
+            var unit = string.IsNullOrWhiteSpace(s.Unit) ? "" : $" {s.Unit}";
+            if (string.IsNullOrEmpty(text)) return num + unit;
+            return $"{text} ({num}{unit})";
+        }
+        return string.IsNullOrEmpty(text) ? "__" : text;
+    }
+}
+
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+<style>
+    /* ===== Hero gradient + shine ===== */
+    .detail-hero {
+        border-radius: 20px;
+        padding: 20px;
+        color: #fff;
+        position: relative;
+        overflow: hidden;
+        background: radial-gradient(1200px 400px at 20% -20%, rgba(56,189,248,.25), transparent 60%), radial-gradient(1000px 300px at 100% 0%, rgba(99,102,241,.25), transparent 60%), linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+        box-shadow: 0 22px 50px rgba(2,6,23,.25);
+    }
+
+        .detail-hero:after {
+            content: "";
+            position: absolute;
+            inset: -50% -20% auto auto;
+            width: 260px;
+            height: 260px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.12);
+            filter: blur(2px);
+        }
+
+    .hero-title {
+        font-weight: 800;
+        letter-spacing: .3px;
+        text-shadow: 0 8px 24px rgba(0,0,0,.2);
+    }
+
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        padding: .25rem .6rem;
+        border-radius: 999px;
+        font-size: .85rem;
+        border: 1px solid rgba(255,255,255,.35);
+        color: #fff;
+        background: rgba(255,255,255,.12);
+        backdrop-filter: blur(6px);
+    }
+
+        .chip .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22d3ee;
+            box-shadow: 0 0 0 4px rgba(34,211,238,.2);
+        }
+
+    /* ===== Glass cards ===== */
+    .glass-card {
+        backdrop-filter: blur(8px);
+        background: rgba(255,255,255,.92);
+        border: 1px solid rgba(15,23,42,.06);
+        border-radius: 16px;
+        box-shadow: 0 12px 30px rgba(2,6,23,.08);
+    }
+
+    .card-header {
+        background: linear-gradient(180deg, rgba(99,102,241,.08), rgba(255,255,255,0));
+        font-weight: 700;
+        border-bottom: 1px solid rgba(15,23,42,.06);
+    }
+
+    /* ===== Info list ===== */
+    .info-dl dt {
+        color: #475569;
+        font-weight: 600;
+    }
+
+    .info-dl dd {
+        color: #0f172a;
+    }
+
+    /* ===== Spec table ===== */
+    #specTable th {
+        white-space: nowrap;
+    }
+
+    #specTable td, #specTable th {
+        vertical-align: middle;
+    }
+
+    #specTable tr:hover {
+        background: rgba(99,102,241,.05);
+    }
+
+    /* ===== Gallery ===== */
+    .gallery-grid {
+        display: grid;
+        gap: .75rem;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    }
+
+    .g-item {
+        border: 1px solid rgba(15,23,42,.08);
+        border-radius: 14px;
+        overflow: hidden;
+        background: #f8fafc;
+        transition: transform .25s ease, box-shadow .25s ease;
+        cursor: zoom-in;
+    }
+
+        .g-item:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 14px 30px rgba(2,6,23,.14);
+        }
+
+        .g-item img {
+            display: block;
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+        }
+
+    /* ===== Lightbox ===== */
+    .lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 1080;
+        background: rgba(2,6,23,.85);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+    }
+
+        .lightbox.show {
+            display: flex;
+        }
+
+        .lightbox img {
+            max-width: 96vw;
+            max-height: 88vh;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,.45);
+        }
+
+        .lightbox .lb-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: rgba(255,255,255,.2);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,.35);
+            padding: .35rem .6rem;
+            border-radius: 999px;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+        }
+
+    /* ===== Subtle separators ===== */
+    .soft-hr {
+        border: 0;
+        height: 1px;
+        background: linear-gradient(to right, transparent, rgba(15,23,42,.12), transparent);
+        margin: .75rem 0 1rem;
+    }
+</style>
+
+<div class="container py-4">
+    <!-- HERO -->
+    <div class="detail-hero mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+                    <span class="chip"><span class="dot"></span>@ZZ(Model.Brand)</span>
+                    <span class="chip"><span class="dot" style="background:#34d399"></span>@ZZ(Model.Model)</span>
+                    <span class="chip"><span class="dot" style="background:#f59e0b"></span>@ZZ(Model.Category)</span>
+                </div>
+                <h2 class="hero-title mb-0">@ZZ(Model.Name)</h2>
+            </div>
+            <div class="text-end">
+                <div class="fs-5 fw-bold">@ZP(Model.Price, Model.Currency)</div>
+                <div class="opacity-75">Bảo hành: @((Model.WarrantyMonths?.ToString() ?? "__")) tháng • Giao hàng: @((Model.LeadTimeDays?.ToString() ?? "__")) ngày</div>
+                <div class="mt-2">
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-light btn-sm fw-semibold">✏️ Sửa</a>
+                    <a asp-action="Index" class="btn btn-outline-light btn-sm">← Về danh sách</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="row g-3">
+        <!-- LEFT: Info + Specs -->
+        <div class="col-lg-7">
+            <div class="glass-card p-3">
+                <div class="card-header bg-transparent px-0 pt-0">Thông tin chung</div>
+                <hr class="soft-hr" />
+                <dl class="row info-dl mb-0">
+                    <dt class="col-sm-4">Tên sản phẩm</dt>
+                    <dd class="col-sm-8">@ZZ(Model.Name)</dd>
+
+                    <dt class="col-sm-4">Model</dt>
+                    <dd class="col-sm-8">@ZZ(Model.Model)</dd>
+
+                    <dt class="col-sm-4">Thương hiệu</dt>
+                    <dd class="col-sm-8">@ZZ(Model.Brand)</dd>
+
+                    <dt class="col-sm-4">Danh mục</dt>
+                    <dd class="col-sm-8">@ZZ(Model.Category)</dd>
+
+                    <dt class="col-sm-4">Giá</dt>
+                    <dd class="col-sm-8">@ZP(Model.Price, Model.Currency)</dd>
+
+                    <dt class="col-sm-4">Bảo hành (tháng)</dt>
+                    <dd class="col-sm-8">@Model.WarrantyMonths?.ToString() ?? "__"</dd>
+
+                    <dt class="col-sm-4">Thời gian giao (ngày)</dt>
+                    <dd class="col-sm-8">@Model.LeadTimeDays?.ToString() ?? "__"</dd>
+
+                    <dt class="col-sm-4">Xuất xứ</dt>
+                    <dd class="col-sm-8">@ZZ(Model.Origin)</dd>
+
+                    <dt class="col-sm-4">Tình trạng</dt>
+                    <dd class="col-sm-8">@ZZ(Model.Status)</dd>
+
+                    <dt class="col-sm-4">Mô tả</dt>
+                    <dd class="col-sm-8">@ZZ(Model.Description)</dd>
+                </dl>
+            </div>
+
+            <div class="glass-card p-3 mt-3">
+                <div class="card-header bg-transparent px-0 pt-0">Thông số tuỳ chỉnh</div>
+                <hr class="soft-hr" />
+                <div class="table-responsive">
+                    <table id="specTable" class="table table-bordered table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:35%">Chỉ số</th>
+                                <th style="width:65%">Giá trị</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Specifications != null && Model.Specifications.Count > 0)
+                            {
+                                foreach (var s in Model.Specifications)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@VNLabel(s.Key)</td>
+                                        <td>@VNValue(s)</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr><td colspan="2" class="text-center text-muted">__</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Gallery -->
+        <div class="col-lg-5">
+            <div class="glass-card p-3">
+                <div class="card-header bg-transparent px-0 pt-0">Hình ảnh</div>
+                <hr class="soft-hr" />
+                @{
+                    var imgs = GetImages();
+                }
+                @if (imgs.Length > 0)
+                {
+                    <div class="gallery-grid">
+                        @foreach (var url in imgs)
+                        {
+                            <a href="@url" class="g-item" data-lb="gallery">
+                                <img src="@url" alt="product image" loading="lazy" />
+                            </a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-muted">__</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh">
+    <button class="lb-close" type="button" aria-label="Đóng">✕ Đóng</button>
+    <img id="lightboxImg" alt="preview" />
+</div>
+
+@section Scripts {
+    <script>
+        // ===== Simple Lightbox =====
+        (function () {
+            const lb = document.getElementById('lightbox');
+            const img = document.getElementById('lightboxImg');
+            const closeBtn = lb.querySelector('.lb-close');
+
+            function openLb(src) {
+                img.src = src;
+                lb.classList.add('show');
+                document.body.style.overflow = 'hidden';
+            }
+            function closeLb() {
+                lb.classList.remove('show');
+                img.removeAttribute('src');
+                document.body.style.overflow = '';
+            }
+
+            document.addEventListener('click', function (e) {
+                const a = e.target.closest('a.g-item[data-lb="gallery"]');
+                if (a) {
+                    e.preventDefault();
+                    openLb(a.getAttribute('href'));
+                }
+            });
+
+            closeBtn.addEventListener('click', closeLb);
+            lb.addEventListener('click', (e) => {
+                if (e.target === lb) closeLb();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && lb.classList.contains('show')) closeLb();
+            });
+        })();
+    </script>
+}

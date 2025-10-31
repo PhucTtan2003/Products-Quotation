@@ -1,0 +1,933 @@
+﻿@{
+    ViewData["Title"] = "Admin Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@ViewBag.Error</div>
+}
+
+<div class="container-xxl py-4 admin-root" id="adminRoot">
+    <!-- ===== Sticky topbar ===== -->
+    <div class="topbar glassy sticky-top d-flex align-items-center justify-content-between px-3 py-2 mb-3 rounded-3 shadow-sm">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-speedometer2 fs-5 text-primary-emphasis"></i>
+            <strong class="topbar-title">Bảng điều khiển quản trị</strong>
+            <span class="badge align-middle ms-2 bg-primary-subtle text-primary-emphasis">Live</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <small class="text-muted">Cập nhật lúc: @DateTime.Now.ToString("HH:mm:ss dd/MM/yyyy")</small>
+
+            <!-- Theme switch (chỉ giao diện, không đổi Bootstrap) -->
+            <button class="btn btn-sm btn-outline-secondary theme-toggle" type="button" title="Đổi nền">
+                <span class="light">🌞</span><span class="dark d-none">🌙</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ===== Alerts ===== -->
+    @if (TempData["Ok"] != null)
+    {
+        <div class="alert alert-success shadow-sm">@TempData["Ok"]</div>
+    }
+    @if (TempData["Err"] != null)
+    {
+        <div class="alert alert-danger shadow-sm">@TempData["Err"]</div>
+    }
+
+    <!-- ===== Stat cards ===== -->
+    <div class="row g-3 mb-4 stats-row">
+        <div class="col-12 col-md-4">
+            <div class="stat-card">
+                <div class="icon-box bg-primary text-white"><i class="bi bi-people"></i></div>
+                <div>
+                    <div class="label">Tổng số tài khoản</div>
+                    <div class="value">@((ViewBag.AccountCount ?? 0).ToString("N0"))</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="stat-card">
+                <div class="icon-box bg-success text-white"><i class="bi bi-person-plus"></i></div>
+                <div>
+                    <div class="label">Người dùng mới hôm nay</div>
+                    <div class="value">+12</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="stat-card">
+                <div class="icon-box bg-warning text-white"><i class="bi bi-bar-chart"></i></div>
+                <div>
+                    <div class="label">Hoạt động hệ thống</div>
+                    <div class="value">Ổn định</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== CTA toolbar ===== -->
+    <div class="cta-card mb-4">
+        <div class="cta-inner">
+            <div class="cta-title">
+                <i class="bi bi-gear-wide-connected me-2"></i>
+                Quản trị tài khoản
+                <small class="text-muted ms-2">Tác vụ thường dùng</small>
+            </div>
+            <div class="cta-actions">
+                <a class="btn btn-pill btn-primary-neo" asp-controller="Admin" asp-action="Accounts">
+                    <i class="bi bi-people me-2"></i> Quản lý tài khoản
+                </a>
+                <a class="btn btn-pill btn-outline-neo" asp-controller="Admin" asp-action="CreateAccount">
+                    <i class="bi bi-person-plus me-2"></i> Tạo tài khoản người dùng
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Feature boxes (new) ===== -->
+    <div class="row g-3 mb-4 feature-grid">
+        <!-- Quản lý báo giá (Admin) -->
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="feature-card h-100">
+                <div class="icon-blob -primary"><i class="bi bi-receipt-cutoff"></i></div>
+                <div class="feature-body">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <h6 class="mb-0 fw-bold">Quản lý báo giá</h6>
+                        <span class="role-chip">Admin</span>
+                    </div>
+                    <p class="text-muted mb-0">Xem danh sách, lịch sử chỉnh sửa & tải PDF theo revision.</p>
+                </div>
+                <div class="feature-actions">
+                    <a class="btn btn-soft-primary btn-sm"
+                       asp-controller="AdminQuote" asp-action="Index"
+                       data-req-role="Admin">
+                        <i class="bi bi-table me-1"></i> Danh sách báo giá
+                    </a>
+                    <a class="btn btn-soft-secondary btn-sm"
+                       asp-controller="Quote" asp-action="Create">
+                        <i class="bi bi-plus-circle me-1"></i> Tạo báo giá
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hẹn báo giá -->
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="feature-card h-100">
+                <div class="icon-blob -success"><i class="bi bi-calendar2-week"></i></div>
+                <div class="feature-body">
+                    <h6 class="mb-1 fw-bold">Hẹn báo giá</h6>
+                    <p class="text-muted mb-0">Lên lịch, giao việc & nhận thông báo realtime (SignalR).</p>
+                </div>
+                <div class="feature-actions">
+                    <a class="btn btn-soft-success btn-sm"
+                       asp-controller="QuoteScheduler" asp-action="Create">
+                        <i class="bi bi-clock-history me-1"></i> Tạo lịch cho Admin
+                    </a>
+                    <a class="btn btn-soft-primary btn-sm"
+                       asp-controller="QuoteScheduler" asp-action="My">
+                        <i class="bi bi-person-badge me-1"></i> Lịch của Admin
+                    </a>
+                    <a class="btn btn-soft-secondary btn-sm"
+                       asp-controller="QuoteScheduler" asp-action="Index">
+                        <i class="bi bi-table me-1"></i> Danh sách lịch
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quản lý sản phẩm -->
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="feature-card h-100">
+                <div class="icon-blob -indigo"><i class="bi bi-box-seam"></i></div>
+                <div class="feature-body">
+                    <h6 class="mb-1 fw-bold">Quản lý sản phẩm</h6>
+                    <p class="text-muted mb-0">Thêm, chỉnh sửa hoặc xem danh sách toàn bộ sản phẩm.</p>
+                </div>
+                <div class="feature-actions">
+                    <a class="btn btn-soft-primary btn-sm"
+                       asp-controller="ProductCatalog" asp-action="Index">
+                        <i class="bi bi-table me-1"></i> Danh sách
+                    </a>
+                    <a class="btn btn-soft-secondary btn-sm"
+                       asp-controller="ProductCatalog" asp-action="Create">
+                        <i class="bi bi-plus-circle me-1"></i> Thêm mới Sản Phẩm
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hẹn cho nhân viên (Admin) -->
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="feature-card h-100">
+                <div class="icon-blob -rose"><i class="bi bi-gear-wide-connected"></i></div>
+                <div class="feature-body">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <h6 class="mb-0 fw-bold">Hẹn báo giá cho nhân viên</h6>
+                        <span class="role-chip">Admin</span>
+                    </div>
+                    <p class="text-muted mb-0">Tạo & quản lý lịch hẹn cho nhân viên.</p>
+                </div>
+                <div class="feature-actions">
+                    <a class="btn btn-soft-danger btn-sm"
+                       asp-controller="QuoteScheduler" asp-action="AdminCreate"
+                       data-req-role="Admin">
+                        <i class="bi bi-person-plus me-1"></i> Tạo lịch
+                    </a>
+                    <a class="btn btn-soft-secondary btn-sm"
+                       asp-controller="QuoteScheduler" asp-action="Index">
+                        <i class="bi bi-table me-1"></i> Danh sách lịch
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chức năng 5 -->
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="feature-card h-100">
+                <div class="icon-blob -cyan"><i class="bi bi-stars"></i></div>
+                <div class="feature-body">
+                    <h6 class="mb-1 fw-bold">Chức năng 5</h6>
+                    <p class="text-muted mb-0">Mô tả ngắn (demo)</p>
+                </div>
+                <div class="feature-actions">
+                    <button class="btn btn-soft-info btn-sm">Xem thêm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ===== Chart area ===== -->
+    <div class="card section-card mb-4">
+        <div class="d-flex align-items-center justify-content-between chart-header">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-graph-up-arrow text-primary"></i>
+                <span class="fw-semibold">Thống kê lượt truy cập (7 ngày gần nhất)</span>
+            </div>
+            <small class="text-muted d-none d-sm-inline">Auto-resize • Giới hạn chiều cao</small>
+        </div>
+        <div class="chart-wrap">
+            <canvas id="adminChart"></canvas>
+        </div>
+    </div>
+
+    <!-- ===== Recent activities ===== -->
+    <div class="card section-card mb-5">
+        <div class="card-header bg-white border-0 fw-semibold d-flex align-items-center gap-2">
+            <i class="bi bi-clock-history text-secondary"></i> Hoạt động gần đây
+        </div>
+        <div class="table-box">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light sticky-top">
+                    <tr>
+                        <th style="min-width:160px">Thời gian</th>
+                        <th>Người dùng</th>
+                        <th>Hành động</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>08:55 08/10</td>
+                        <td><i class="bi bi-person-circle me-1"></i> admin</td>
+                        <td><span class="badge bg-success-subtle text-success border">Tạo</span></td>
+                        <td>Tài khoản người dùng mới</td>
+                    </tr>
+                    <tr>
+                        <td>08:40 08/10</td>
+                        <td><i class="bi bi-person-circle me-1"></i> thao.ng</td>
+                        <td><span class="badge bg-warning-subtle text-warning border">Cập nhật</span></td>
+                        <td>Đổi mật khẩu</td>
+                    </tr>
+                    <tr>
+                        <td>08:15 08/10</td>
+                        <td><i class="bi bi-person-circle me-1"></i> quang.ho</td>
+                        <td><span class="badge bg-danger-subtle text-danger border">Khóa</span></td>
+                        <td>Tạm khóa do đăng nhập sai 5 lần</td>
+                    </tr>
+                    <tr>
+                        <td>07:50 08/10</td>
+                        <td><i class="bi bi-person-circle me-1"></i> system</td>
+                        <td><span class="badge bg-info-subtle text-info border">Cron</span></td>
+                        <td>Backup dữ liệu đêm qua</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ===== Loading Overlay (global) ===== -->
+<div id="pageLoader" class="loader-overlay" hidden>
+    <div class="loader-card">
+        <div class="loader-spinner"></div>
+        <div class="mt-2 fw-semibold">Đang tải bảng điều khiển...</div>
+    </div>
+    <div id="topProgress" class="top-progress"><span></span></div>
+</div>
+
+<style>
+    /* ===== Pretty feature cards ===== */
+    :root {
+        --card: #fff;
+        --radius: 16px;
+        --shadow-1: 0 10px 28px rgba(2,6,23,.08),0 2px 6px rgba(2,6,23,.04);
+        --shadow-h: 0 16px 40px rgba(2,6,23,.12),0 4px 12px rgba(2,6,23,.08);
+    }
+
+    .feature-grid .feature-card {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        background: var(--card);
+        border-radius: var(--radius);
+        padding: 18px;
+        box-shadow: var(--shadow-1);
+        border: 1px solid rgba(2,6,23,.05);
+        transition: .25s ease;
+    }
+
+        .feature-grid .feature-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-h);
+        }
+
+    .feature-card .icon-blob {
+        --sz: 56px;
+        width: var(--sz);
+        height: var(--sz);
+        border-radius: 18px;
+        display: grid;
+        place-items: center;
+        font-size: 1.35rem;
+        color: #fff;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 8px 20px rgba(2,6,23,.12);
+    }
+
+    .icon-blob.-primary {
+        background: linear-gradient(135deg,#60a5fa,#2563eb);
+    }
+
+    .icon-blob.-success {
+        background: linear-gradient(135deg,#34d399,#10b981);
+    }
+
+    .icon-blob.-indigo {
+        background: linear-gradient(135deg,#a78bfa,#6366f1);
+    }
+
+    .icon-blob.-rose {
+        background: linear-gradient(135deg,#fb7185,#ef4444);
+    }
+
+    .icon-blob.-cyan {
+        background: linear-gradient(135deg,#22d3ee,#06b6d4);
+    }
+
+    .feature-body {
+        min-height: 72px;
+    }
+
+    .role-chip {
+        font-size: .7rem;
+        font-weight: 700;
+        letter-spacing: .3px;
+        color: #ef4444;
+        background: rgba(239,68,68,.1);
+        border: 1px dashed rgba(239,68,68,.35);
+        padding: .2rem .5rem;
+        border-radius: 999px;
+    }
+
+    .feature-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: auto;
+    }
+
+    /* Soft buttons */
+    .btn-soft-primary {
+        color: #1d4ed8;
+        background: #edf2ff;
+        border: 1px solid rgba(59,130,246,.25);
+    }
+
+    .btn-soft-secondary {
+        color: #334155;
+        background: #f1f5f9;
+        border: 1px solid rgba(100,116,139,.2);
+    }
+
+    .btn-soft-success {
+        color: #047857;
+        background: #ecfdf5;
+        border: 1px solid rgba(16,185,129,.25);
+    }
+
+    .btn-soft-danger {
+        color: #b91c1c;
+        background: #fef2f2;
+        border: 1px solid rgba(239,68,68,.25);
+    }
+
+    .btn-soft-info {
+        color: #0e7490;
+        background: #ecfeff;
+        border: 1px solid rgba(6,182,212,.25);
+    }
+
+        .btn-soft-primary:hover,
+        .btn-soft-secondary:hover,
+        .btn-soft-success:hover,
+        .btn-soft-danger:hover,
+        .btn-soft-info:hover {
+            filter: brightness(.98);
+            transform: translateY(-1px);
+        }
+
+    /* Dark mode support */
+    #adminRoot.dark .feature-card {
+        background: #0e1628;
+        border-color: rgba(255,255,255,.06);
+    }
+
+    #adminRoot.dark .text-muted {
+        color: #94a3b8 !important;
+    }
+
+    #adminRoot.dark .btn-soft-secondary {
+        color: #cbd5e1;
+        background: #101827;
+        border-color: rgba(148,163,184,.25);
+    }
+
+    /* Equal height cols */
+    .feature-grid .col-12 {
+        display: flex;
+    }
+
+    .feature-grid .h-100 {
+        flex: 1;
+    }
+
+    :root {
+        --radius: 16px;
+        --card: #ffffff;
+        --muted: #6c757d;
+        --shadow-1: 0 6px 18px rgba(0,0,0,.08);
+        --shadow-2: 0 12px 30px rgba(13,110,253,.06), 0 2px 6px rgba(0,0,0,.04);
+        --bg-soft: linear-gradient(180deg,#f8fbff 0%,#eef5ff 100%);
+    }
+
+    body {
+        background: var(--bg-soft);
+    }
+
+    .admin-root {
+        animation: fade .4s ease;
+    }
+
+    @@keyframes fade {
+        from {
+            opacity: .0;
+            transform: translateY(6px)
+        }
+
+        to {
+            opacity: 1;
+            transform: none
+        }
+    }
+
+    .glassy {
+        background: rgba(255,255,255,.7);
+        backdrop-filter: blur(6px) saturate(140%);
+        border: 1px solid rgba(0,0,0,.06);
+    }
+
+    .topbar-title {
+        font-weight: 700;
+    }
+
+    /* ===== Stat cards (equal height) ===== */
+    .stats-row > [class*="col-"] {
+        display: flex;
+    }
+
+        .stats-row > [class*="col-"] > .stat-card {
+            flex: 1;
+        }
+
+    .stat-card {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        background: var(--card);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-1);
+        padding: 18px;
+        transition: .2s ease;
+        height: 100%;
+        min-height: 110px;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-2px)
+        }
+
+    .icon-box {
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.6rem;
+        flex-shrink: 0;
+    }
+
+    .label {
+        color: var(--muted);
+        font-size: .95rem;
+        line-height: 1.2;
+    }
+
+    .value {
+        font-size: 1.6rem;
+        font-weight: 800;
+        letter-spacing: .2px;
+    }
+
+    /* Sections */
+    .section-card {
+        background: var(--card);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-1);
+        padding: 18px;
+    }
+
+    /* Feature boxes equal height */
+    .feature-box {
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-1);
+        padding: 22px;
+        text-align: center;
+        background: #fff;
+        transition: .2s ease;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100%;
+    }
+
+        .feature-box h6 {
+            font-weight: 700;
+            margin-top: 10px;
+            margin-bottom: 6px;
+        }
+
+        .feature-box p {
+            flex-grow: 1;
+            color: #64748b;
+        }
+
+        .feature-box .d-flex {
+            margin-top: auto;
+        }
+
+        .feature-box:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 24px rgba(13,110,253,.12);
+        }
+
+    .row.g-3 > [class*="col-"] {
+        display: flex;
+    }
+
+        .row.g-3 > [class*="col-"] > .feature-box {
+            flex: 1;
+        }
+
+    /* CTA */
+    .cta-card {
+        border-radius: calc(var(--radius) + 4px);
+        background: linear-gradient(180deg,#ffffff 0%, #f6f9ff 100%);
+        box-shadow: var(--shadow-2);
+        padding: 14px 16px;
+        border: 1px solid rgba(13,110,253,.08);
+    }
+
+    .cta-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .cta-title {
+        font-weight: 800;
+        color: #1b3b7a;
+        display: flex;
+        align-items: center;
+        font-size: clamp(16px,1.6vw,18px);
+    }
+
+    .cta-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .btn-pill {
+        border-radius: 999px !important;
+        padding: 10px 16px;
+        font-weight: 700;
+    }
+
+    .btn-primary-neo {
+        color: #fff;
+        background: linear-gradient(90deg,#3b82f6,#2563eb);
+        border: none;
+        box-shadow: 0 10px 20px rgba(37,99,235,.25), inset 0 0 0 1px rgba(255,255,255,.18);
+    }
+
+        .btn-primary-neo:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.02)
+        }
+
+    .btn-outline-neo {
+        background: #fff;
+        color: #2563eb;
+        border: 1px solid rgba(37,99,235,.35);
+        box-shadow: 0 6px 16px rgba(37,99,235,.08);
+    }
+
+        .btn-outline-neo:hover {
+            transform: translateY(-1px)
+        }
+
+    /* Chart wrap */
+    .chart-header {
+        color: #495057;
+    }
+
+    .chart-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16/6;
+        max-height: 360px;
+        min-height: 220px;
+    }
+
+    #adminChart {
+        position: absolute;
+        inset: 0;
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    /* Table sticky + scroll */
+    .table-box {
+        max-height: 320px;
+        overflow: auto;
+        border-radius: 12px;
+    }
+
+        .table-box thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+    /* Subtle badges */
+    .bg-success-subtle {
+        background: #eaf7ed !important
+    }
+
+    .bg-warning-subtle {
+        background: #fff4e5 !important
+    }
+
+    .bg-danger-subtle {
+        background: #fdecec !important
+    }
+
+    .bg-info-subtle {
+        background: #e7f5ff !important
+    }
+
+    /* Loader */
+    .loader-overlay {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgba(255,255,255,.85);
+        backdrop-filter: blur(2px);
+        z-index: 1060;
+    }
+
+    .loader-card {
+        background: #fff;
+        border-radius: 14px;
+        padding: 18px 22px;
+        box-shadow: 0 10px 30px rgba(0,0,0,.12);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .loader-spinner {
+        width: 34px;
+        height: 34px;
+        border: 3px solid #d0e3ff;
+        border-top-color: #0d6efd;
+        border-radius: 50%;
+        animation: spin .9s linear infinite;
+    }
+
+    @@keyframes spin {
+        to {
+            transform: rotate(360deg)
+        }
+    }
+
+    .top-progress {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        z-index: 1061
+    }
+
+        .top-progress span {
+            display: block;
+            height: 100%;
+            width: 0%;
+            background: #0d6efd;
+            transition: width .2s
+        }
+
+    /* Responsive tweaks */
+    @@media (max-width:576px) {
+        .cta-inner {
+            justify-content: center;
+            text-align: center
+        }
+
+        .cta-title {
+            width: 100%;
+            justify-content: center;
+            margin-bottom: 6px
+        }
+
+        .stat-card {
+            min-height: 96px;
+        }
+
+        .icon-box {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+        }
+    }
+
+    /* Optional dark mode */
+    .dark body, #adminRoot.dark {
+        background: #0b1220;
+    }
+
+        #adminRoot.dark .glassy {
+            background: rgba(16,22,35,.6);
+            border-color: rgba(255,255,255,.06)
+        }
+
+        #adminRoot.dark .section-card,
+        #adminRoot.dark .feature-box,
+        #adminRoot.dark .stat-card,
+        #adminRoot.dark .cta-card {
+            background: #0e1628;
+            color: #eef2ff;
+            border-color: rgba(255,255,255,.06)
+        }
+
+        #adminRoot.dark .value {
+            color: #fff
+        }
+
+        #adminRoot.dark .label, #adminRoot.dark .text-muted {
+            color: #94a3b8 !important
+        }
+
+        #adminRoot.dark .table {
+            color: #e2e8f0
+        }
+
+        #adminRoot.dark .table-light {
+            background: #13203a;
+            color: #e2e8f0
+        }
+</style>
+
+@section Scripts {
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SignalR + SweetAlert2 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        /* ===== Biểu đồ lượt truy cập ===== */
+        (function () {
+            const labels = @Html.Raw(ViewBag.AccessLabelsJson ?? "[]");
+            const data = @Html.Raw(ViewBag.AccessCountsJson ?? "[]");
+            const el = document.getElementById('adminChart');
+            if (!el) return;
+
+            const chart = new Chart(el, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Lượt truy cập',
+                        data,
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: .35,
+                        backgroundColor: 'rgba(13,110,253,.12)',
+                        borderColor: '#0d6efd',
+                        pointRadius: 2.5,
+                        pointHoverRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.06)' } },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: { legend: { display: true, position: 'bottom' } }
+                }
+            });
+
+            const ro = new ResizeObserver(() => chart.resize());
+            ro.observe(el.parentElement);
+        })();
+
+        /* ===== Chuyển chế độ sáng/tối ===== */
+        (function () {
+            const root = document.getElementById('adminRoot');
+            const btn = document.querySelector('.theme-toggle');
+            const sun = btn?.querySelector('.light');
+            const moon = btn?.querySelector('.dark');
+
+            function setMode(m) {
+                if (!root) return;
+                if (m === 'dark') root.classList.add('dark'); else root.classList.remove('dark');
+                if (sun && moon) {
+                    const isDark = root.classList.contains('dark');
+                    moon.classList.toggle('d-none', !isDark);
+                    sun.classList.toggle('d-none', isDark);
+                }
+                localStorage.setItem('admin_theme', root.classList.contains('dark') ? 'dark' : 'light');
+            }
+
+            btn?.addEventListener('click', () => {
+                const nextDark = !root.classList.contains('dark');
+                setMode(nextDark ? 'dark' : 'light');
+            });
+
+            setMode(localStorage.getItem('admin_theme') || 'light');
+        })();
+
+        /* ===== Hiệu ứng loading đầu trang ===== */
+        (function () {
+            const overlay = document.getElementById('pageLoader');
+            const bar = document.querySelector('#topProgress span');
+            if (!overlay || !bar) return;
+            function show() {
+                overlay.hidden = false; overlay.style.opacity = '1';
+                let p = 0;
+                const timer = setInterval(() => {
+                    p += Math.random() * 18; if (p > 90) p = 90;
+                    bar.style.width = p + '%';
+                }, 160);
+                setTimeout(() => {
+                    clearInterval(timer);
+                    bar.style.width = '100%';
+                    overlay.style.opacity = '0';
+                    setTimeout(() => overlay.hidden = true, 220);
+                }, 800);
+            }
+            if (document.readyState === 'loading')
+                document.addEventListener('DOMContentLoaded', show);
+            else show();
+        })();
+
+        /* ===== Notifications: chỉ hiển thị đúng người, đúng thời điểm ===== */
+        (async function () {
+            const userName = '@(User?.Identity?.Name ?? "unknown")'.trim().toLowerCase();
+            const userRole = ('@User.FindFirst("role")?.Value' || '').trim().toLowerCase();
+
+            function makeKey(n) { return 'notif-seen-' + (n.id || `${n.relatedQuoteId || ''}|${n.createdAt || ''}`); }
+            function hasSeen(n) { return !!localStorage.getItem(makeKey(n)); }
+            function markSeen(n) { localStorage.setItem(makeKey(n), '1'); }
+
+            // Xóa thông báo cũ hơn 3 ngày
+            try {
+                const cutoff = Date.now() - 3 * 24 * 3600 * 1000;
+                Object.keys(localStorage).forEach(k => {
+                    if (!k.startsWith('notif-seen-')) return;
+                    const ts = Number(k.split('|').pop());
+                    if (!isNaN(ts) && ts < cutoff) localStorage.removeItem(k);
+                });
+            } catch { }
+
+            try {
+                const conn = new signalR.HubConnectionBuilder()
+                    .withUrl('/hubs/notifications')
+                    .withAutomaticReconnect()
+                    .build();
+
+                conn.on('ReceiveNotification', async (n) => {
+                    const target = (n.targetRole || '').toLowerCase();
+                    const isMine =
+                        target === `user:${userName}` ||
+                        target === userRole ||
+                        target === 'all';
+
+                    if (!isMine || hasSeen(n)) return;
+
+                    await Swal.fire({
+                        icon: 'info',
+                        title: n.title,
+                        text: n.message,
+                        confirmButtonText: 'Xem báo giá'
+                    }).then(() => {
+                        markSeen(n);
+                        if (n.prefillUrl) {
+                            location.href = n.prefillUrl;
+                        } else if (n.relatedQuoteId) {
+                            location.href = `/Quote/Edit/${n.relatedQuoteId}`;
+                        } else {
+                            location.href = `/Quote/Create`;
+                        }
+                    });
+                });
+
+                await conn.start();
+            } catch (e) {
+                console.warn('SignalR start failed', e);
+            }
+        })();
+    </script>
+}
+
+

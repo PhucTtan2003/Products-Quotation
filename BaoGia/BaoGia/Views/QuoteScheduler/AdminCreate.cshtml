@@ -1,0 +1,193 @@
+﻿@model BaoGia.Quote.Models.QuoteScheduler
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Tạo lịch hẹn cho nhân viên";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    // Hiển thị mặc định: +1h so với hiện tại (LOCAL) nếu chưa có ScheduledAtUtc
+    var localDisplay = (Model?.ScheduledAtUtc == default
+        ? DateTime.Now.AddHours(1)               // local now + 1h
+        : Model.ScheduledAtUtc.ToLocalTime());   // convert UTC -> local để hiển thị
+
+    string dt = localDisplay.ToString("yyyy-MM-ddTHH:mm");
+
+    // Nguồn nhân viên từ ViewBag (List<string>)
+    var employees = (IEnumerable<string>)(ViewBag.EmployeeUsernames ?? new List<string>());
+
+    // ====== Build SelectList cho asp-items (KHÔNG C# trong attribute option) ======
+    var employeeItems = employees
+        .Select(u => new SelectListItem
+                {
+                    Text = u,
+                    Value = u,
+                    Selected = string.Equals(Model?.ForUser, u, StringComparison.OrdinalIgnoreCase)
+                })
+        .ToList();
+
+    var templateItems = new List<SelectListItem>
+    {
+        new SelectListItem("Default", "Default", Model?.QuoteTemplate == "Default"),
+        new SelectListItem("Sensitech", "Sensitech", Model?.QuoteTemplate == "Sensitech"),
+        new SelectListItem("STT", "STT", Model?.QuoteTemplate == "STT"),
+    };
+}
+
+<div class="container py-5 employee-dashboard fire-theme">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex align-items-center gap-2">
+            <div class="hdr-ico"><i class="bi bi-person-plus"></i></div>
+            <h2 class="fw-bold mb-0 title-flare">Tạo lịch hẹn cho nhân viên</h2>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-primary btn-sm ripple">
+            <i class="bi bi-arrow-left-circle me-1"></i> Quay lại danh sách
+        </a>
+    </div>
+
+    @if (TempData["Err"] != null)
+    {
+        <div class="alert alert-danger shadow-sm">@TempData["Err"]</div>
+    }
+    @if (TempData["Ok"] != null)
+    {
+        <div class="alert alert-success shadow-sm">@TempData["Ok"]</div>
+    }
+
+    <form asp-action="AdminCreate" method="post" class="card p-4 glow-border neo-card">
+        @Html.AntiForgeryToken()
+
+        <div class="row g-4">
+            <!-- Tiêu đề -->
+            <div class="col-md-6">
+                <label asp-for="Title" class="form-label fw-semibold">Tiêu đề</label>
+                <input asp-for="Title" class="form-control form-neo" />
+            </div>
+
+            <!-- Nhân viên (DÙNG asp-items) -->
+            <div class="col-md-6">
+                <label asp-for="ForUser" class="form-label fw-semibold">Nhân viên được giao</label>
+                <select asp-for="ForUser"
+                        asp-items="employeeItems"
+                        class="form-select form-neo"
+                        required>
+                    <option value="">-- Chọn nhân viên --</option>
+                </select>
+            </div>
+
+            <!-- Khách hàng -->
+            <div class="col-md-4">
+                <label asp-for="CustomerName" class="form-label fw-semibold">Tên khách hàng</label>
+                <input asp-for="CustomerName" class="form-control form-neo" placeholder="Nhập tên khách hàng..." />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="CustomerPhone" class="form-label fw-semibold">Điện thoại</label>
+                <input asp-for="CustomerPhone" class="form-control form-neo" placeholder="Nhập số điện thoại..." />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="CustomerEmail" class="form-label fw-semibold">Email</label>
+                <input asp-for="CustomerEmail" class="form-control form-neo" placeholder="Nhập email khách hàng..." />
+            </div>
+
+            <!-- Thời gian (LOCAL) -->
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Thời gian hẹn</label>
+                <!-- Quan trọng: dùng name="ScheduledDate" để server convert sang UTC -->
+                <input type="datetime-local" name="ScheduledDate" value="@dt" class="form-control form-neo" required />
+                <small class="text-muted">
+                    Giờ hiển thị theo Local. Server sẽ tự quy đổi về UTC khi lưu.
+                </small>
+            </div>
+
+            <!-- Nhắc trước bao nhiêu phút -->
+            <div class="col-md-3">
+                <label asp-for="RemindBeforeMinutes" class="form-label fw-semibold">Nhắc trước (phút)</label>
+                <input asp-for="RemindBeforeMinutes" type="number" class="form-control form-neo" min="0" max="720" />
+                <small class="text-muted">0 = chỉ nhắc đúng giờ</small>
+            </div>
+
+            <!-- Mẫu báo giá (DÙNG asp-items) -->
+            <div class="col-md-3">
+                <label asp-for="QuoteTemplate" class="form-label fw-semibold">Mẫu báo giá</label>
+                <select asp-for="QuoteTemplate"
+                        asp-items="templateItems"
+                        class="form-select form-neo">
+                    <option value="">Chọn mẫu...</option>
+                </select>
+            </div>
+
+            <!-- Kênh họp & link/địa điểm (nếu Model có field) -->
+            <div class="col-md-3">
+                <label asp-for="MeetingChannel" class="form-label fw-semibold">Kênh hẹn</label>
+                <select asp-for="MeetingChannel" class="form-select form-neo">
+                    <option>Phone</option>
+                    <option>Zalo</option>
+                    <option>Google Meet</option>
+                    <option>Zoom</option>
+                    <option>Offline</option>
+                </select>
+            </div>
+            <div class="col-md-9">
+                <label asp-for="LocationOrLink" class="form-label fw-semibold">Địa điểm/Link</label>
+                <input asp-for="LocationOrLink" class="form-control form-neo" placeholder="VD: https://meet.google.com/..., 123 Nguyễn Trãi, Q.5..." />
+            </div>
+
+            <!-- Ghi chú -->
+            <div class="col-12">
+                <label asp-for="Note" class="form-label fw-semibold">Ghi chú</label>
+                <textarea asp-for="Note" rows="3" class="form-control form-neo" placeholder="Nhập nội dung ghi chú..."></textarea>
+            </div>
+
+            <input type="hidden" asp-for="ForRole" value="Employee" />
+        </div>
+
+        <div class="d-flex gap-3 mt-4">
+            <button type="submit" class="btn btn-primary btn-pill ripple">
+                <i class="bi bi-check2-circle me-1"></i> Tạo lịch
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-pill ripple">
+                <i class="bi bi-x-circle me-1"></i> Hủy
+            </a>
+        </div>
+    </form>
+</div>
+
+<style>
+    .neo-card {
+        background: var(--glass);
+        border-radius: 20px;
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+    }
+
+    .hdr-ico {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg,#3b82f6,#a855f7);
+        color: #fff;
+        font-size: 1.2rem;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+    }
+
+    .form-neo {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: .6rem .8rem;
+        box-shadow: 0 6px 16px rgba(25,35,80,.06) inset;
+        transition: box-shadow .2s,border-color .2s;
+    }
+
+        .form-neo:focus {
+            border-color: #cfe0ff;
+            box-shadow: 0 0 0 3px rgba(59,130,246,.12),0 6px 16px rgba(25,35,80,.06) inset;
+        }
+
+    .title-flare {
+        background: linear-gradient(90deg,#0ea5e9,#6366f1,#a855f7);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+</style>
